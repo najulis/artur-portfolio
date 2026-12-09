@@ -1,6 +1,6 @@
 # Video sources
 
-All 21 original videos from the supplied Figma archive are included in web-optimized MP4 format with original sound.
+All 21 original videos from the supplied Figma archive are copied byte-for-byte from PF(2).fig, with no additional compression, resizing or audio changes. All are H.264/AAC MP4 files with the metadata atom before media data for progressive playback. Some clips are already 576×1024 or 1024×576 in the supplied export.
 
 - EN_1_Reguliarus vaikščiojimas didina kūrybiškumą iki 60% 1080x1920.mp4 → `videos/ea4ee4e2a2ac253be8c9064df032204059dbd97e.mp4`
 - 20_Video-slide-down-hook-trend_LT_REEL.mp4 → `videos/41a4fab4a225972796502916801547ac550abe6e.mp4`

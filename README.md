@@ -1,6 +1,6 @@
 # Artur Mironiuk — Portfolio
 
-A responsive static portfolio reconstructed from the supplied Figma design. All 13 desktop and mobile case studies are included, using the original artwork and the 21 embedded videos (web-optimized MP4s).
+A responsive static portfolio reconstructed from the supplied Figma design. All 13 desktop and mobile case studies are included, using the original artwork and the 21 embedded videos (unaltered MP4s from the Figma export).
 
 ## Run locally
 

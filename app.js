@@ -1,5 +1,5 @@
 import {caseStudies} from './project-data.js';
-import {videoSources} from './video-sources.js';
+import {videoSources} from './video-sources.js?v=5';
 import {videoMarkup, initVideoPlayers} from './video-player.js?v=4';
 const projects=[
  {id:'walk15',title:'Walk15',type:'Branding | Illustration | Ads | UX/UI | Animation',cover:'1a021.webp',crop:[116.27,116.11,-8.71,-6.38],groups:['Illustration','Motion & video','Branding','Social media']},
@@ -28,20 +28,50 @@ const section=(heading,items,large=false,filtered=false)=>`<section class="work-
 function footer(project=false){return `<footer class="contact ${project?'project-footer':''}" id="contact"><div class="contact-title"><h2>Let’s create something</h2></div><div class="contact-details"><a href="tel:+37060765775">+370 607 65775</a><a href="mailto:arturmironiuk27@gmail.com">arturmironiuk27@gmail.com</a></div><div class="bottom"><span>© 2026 Artur Mironiuk</span><a href="#top">Back to top ↑</a></div></footer>`;}
 function home(){main.innerHTML=`<section class="hero"><div class="hero-title-wrap"><h1>Artur Mironiuk</h1></div><div class="hero-row"><p class="intro">Illustration, brand identity, social media and animation.</p><a class="button" href="#contact">Contact me →</a></div></section><section class="work" id="work"><div class="filters" role="group" aria-label="Filter projects">${filters.map(f=>`<button class="filter" type="button" data-filter="${escapeHTML(f)}" aria-pressed="false">${escapeHTML(f)}</button>`).join('')}</div><div id="work-results" class="work-results" aria-live="polite"></div></section><section class="about" id="about"><div class="portrait-wrap"><div class="portrait"><img src="assets/c744e.webp" alt="Artur Mironiuk outdoors" loading="lazy"></div></div><div class="about-content"><h2>Who am I?</h2><div class="tags"><span class="tag">Embracing averageness</span><span class="tag">Empath</span><span class="tag">Professional tone</span><span class="tag">Silly</span></div><div class="bio"><p>Hi! I'm a motion graphic designer, or, as I like to call it, an empathy designer! I love creating work that makes you feel something, and hopefully something positive.</p><p>I have 7 years of experience in this field and especially enjoy creating original illustrations, but I can handle almost anything you need (except complex 3D visuals).</p><p>I always encourage everyone to leave overthinking behind and stay open to unexpected design outcomes. I'm also a team player who always looks for a compromise.</p></div></div></section>${footer()}`;
 const buttons=[...document.querySelectorAll('.filter')],results=document.querySelector('#work-results');
-let filterTimer=0, finishTimer=0, selectedFilter=null;
-const instantFilters=matchMedia('(prefers-reduced-motion: reduce)');
-function update(filter){if(!filters.includes(filter))filter='All';selectedFilter=filter;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));results.innerHTML=filter==='All'?section('Selected work',projects.slice(0,4),true)+section('Collections',projects.slice(4,7))+section('More work',projects.slice(7)):section(filter,filterOrders[filter].map(id=>byId[id]),true,true);}
+let selectedFilter=null;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const filterMarkup=filter=>filter==='All'?section('Selected work',projects.slice(0,4),true)+section('Collections',projects.slice(4,7))+section('More work',projects.slice(7)):section(filter,filterOrders[filter].map(id=>byId[id]),true,true);
+function update(filter){
+ if(!filters.includes(filter))filter='All';
+ selectedFilter=filter;
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));
+ results.innerHTML=filterMarkup(filter);
+}
 function changeFilter(filter){
  if(!filters.includes(filter))filter='All';
  if(filter===selectedFilter)return;
- clearTimeout(filterTimer);clearTimeout(finishTimer);
- if(instantFilters.matches){update(filter);results.classList.remove('is-switching');return;}
- results.classList.add('is-switching');results.setAttribute('aria-busy','true');
- filterTimer=setTimeout(()=>{
-  update(filter);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>results.classList.remove('is-switching')));
-  finishTimer=setTimeout(()=>results.removeAttribute('aria-busy'),170);
- },115);
+ if(reducedMotion.matches||!Element.prototype.animate){update(filter);return;}
+ // FLIP: keep the actual artwork nodes for shared projects, and animate
+ // their movement/size instead of fading the entire page to its background.
+ const previous=new Map([...results.querySelectorAll('.card')].map(card=>[
+  card.getAttribute('href'),{card,rect:card.getBoundingClientRect()}
+ ]));
+ const template=document.createElement('template');
+ template.innerHTML=filterMarkup(filter);
+ for(const next of template.content.querySelectorAll('.card')){
+  const old=previous.get(next.getAttribute('href'));
+  if(old){old.card.getAnimations().forEach(a=>a.cancel());next.replaceWith(old.card);}
+ }
+ selectedFilter=filter;
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));
+ results.replaceChildren(template.content);
+ for(const card of results.querySelectorAll('.card')){
+  const old=previous.get(card.getAttribute('href'));
+  const r=card.getBoundingClientRect();
+  if(old&&r.width&&r.height){
+   const dx=old.rect.left-r.left,dy=old.rect.top-r.top;
+   const sx=old.rect.width/r.width,sy=old.rect.height/r.height;
+   if(Math.abs(dx)+Math.abs(dy)>1||Math.abs(sx-1)+Math.abs(sy-1)>.01){
+    // Avoid long cross-page flights when switching from a lower section.
+    const nearby=Math.abs(dy)<innerHeight*.65;
+    card.animate([{transform:nearby?`translate(${dx}px,${dy}px) scale(${sx},${sy})`:'translateY(8px)'},{transform:'none'}],
+     {duration:270,easing:'cubic-bezier(.22,.8,.25,1)'});
+   }
+  }else{
+   card.animate([{transform:'translateY(8px) scale(.99)'},{transform:'none'}],
+    {duration:230,easing:'cubic-bezier(.22,.8,.25,1)'});
+  }
+ }
 }
 const input=new URLSearchParams(location.search).get('filter')||'All';update(input);buttons.forEach(b=>b.addEventListener('click',()=>{changeFilter(b.dataset.filter);const url=new URL(location.href);if(b.dataset.filter==='All')url.searchParams.delete('filter');else url.searchParams.set('filter',b.dataset.filter);history.replaceState(null,'',url);}));
 }
@@ -66,30 +96,81 @@ function initImageLightbox(root){
  const dialog=root.querySelector('.image-lightbox');
  if(!dialog)return;
  const enlarged=dialog.querySelector('img');
- const caption=dialog.querySelector('.lightbox-caption');
  const close=dialog.querySelector('.lightbox-close');
- const open=media=>{
-  const original=media.querySelector('img');
-  if(!original)return;
-  enlarged.src=original.currentSrc||original.src;
-  enlarged.alt=media.querySelector('img').alt;
-  caption.textContent=enlarged.alt;
-  if(!dialog.open)dialog.showModal();
- };
- root.querySelectorAll('.fig-media.is-zoomable').forEach(media=>{
-  media.addEventListener('click',()=>open(media));
-  media.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(media);}});
+ const prev=dialog.querySelector('.lightbox-prev');
+ const next=dialog.querySelector('.lightbox-next');
+ const status=dialog.querySelector('.lightbox-status');
+ const media=[...root.querySelectorAll('.fig-media.is-zoomable')].filter(el=>el.querySelector('img'));
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ let index=0, opener=null, closing=false, generation=0;
+ function show(i,direction=0){
+  index=(i+media.length)%media.length;
+  const original=media[index].querySelector('img');
+  const src=original.currentSrc||original.src;
+  enlarged.alt=original.alt;
+  status.textContent=`Image ${index+1} of ${media.length}`;
+  if(enlarged.src!==src)enlarged.src=src;
+  enlarged.getAnimations?.().forEach(a=>a.cancel());
+  if(!motion.matches&&enlarged.animate){
+   enlarged.animate(direction?[
+    {transform:`translateX(${direction*14}px) scale(.985)`,opacity:.7},
+    {transform:'none',opacity:1}
+   ]:[{transform:'scale(.90)',opacity:.6},{transform:'scale(1)',opacity:1}],
+   {duration:direction?210:300,easing:'cubic-bezier(.2,.8,.2,1)'});
+  }
+  // Warm only the two neighboring images for responsive arrow navigation.
+  if(media.length>1)for(const offset of [-1,1]){
+   const neighbor=media[(index+offset+media.length)%media.length].querySelector('img');
+   if(neighbor){const preload=new Image();preload.src=neighbor.currentSrc||neighbor.src;}
+  }
+ }
+ function open(i){
+  if(closing)return;
+  opener=media[i];
+  prev.hidden=next.hidden=media.length<2;
+  if(!dialog.open){dialog.showModal();document.documentElement.classList.add('lightbox-open');}
+  show(i);
+  close.focus({preventScroll:true});
+ }
+ function dismiss(){
+  if(!dialog.open||closing)return;
+  closing=true;
+  const id=++generation;
+  if(motion.matches||!enlarged.animate){dialog.close();return;}
+  enlarged.getAnimations().forEach(a=>a.cancel());
+  const anim=enlarged.animate([{transform:'scale(1)',opacity:1},{transform:'scale(.94)',opacity:0}],{duration:170,easing:'ease-in',fill:'forwards'});
+  dialog.classList.add('is-closing');
+  anim.finished.catch(()=>{}).then(()=>{if(id===generation&&dialog.open)dialog.close();});
+ }
+ media.forEach((item,i)=>{
+  item.addEventListener('click',()=>open(i));
+  item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(i);}});
  });
- close.addEventListener('click',()=>dialog.close());
- dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
- dialog.addEventListener('close',()=>{enlarged.removeAttribute('src');});
+ prev.addEventListener('click',()=>{if(!closing)show(index-1,-1);});
+ next.addEventListener('click',()=>{if(!closing)show(index+1,1);});
+ close.addEventListener('click',dismiss);
+ dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+ dialog.addEventListener('keydown',e=>{
+  if(closing||media.length<2)return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const step=e.key==='ArrowLeft'?-1:1;show(index+step,step);}
+ });
+ dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.classList.contains('lightbox-stage'))dismiss();});
+ dialog.addEventListener('close',()=>{
+  generation++;closing=false;
+  dialog.classList.remove('is-closing');
+  document.documentElement.classList.remove('lightbox-open');
+  enlarged.getAnimations?.().forEach(a=>a.cancel());
+  enlarged.removeAttribute('src');
+  opener?.focus({preventScroll:true});
+ });
 }
 function project(p){
+ document.documentElement.classList.remove('lightbox-open');
  document.title=p.title+' — Artur Mironiuk';
  const d=caseStudies[p.id][mobileLayout.matches?'mobile':'desktop'];
  const related=d.related.map(id=>byId[id]).filter(Boolean);
  const paragraphs=d.paras.flatMap(t=>t.split(/\n\s*\n/)).filter(Boolean);
- main.innerHTML=`<article><header class="project-hero"><a class="back" href="index.html#work" aria-label="Back to work">←</a><h1 style="--project-size:${d.titleSize}px">${escapeHTML(d.titleText)}</h1>${paragraphs.length?`<div class="project-info">${paragraphs.map(t=>`<p>${escapeHTML(t)}</p>`).join('')}</div>`:''}</header><div class="gallery"><div class="fig-gallery">${gallery(p,d)}</div></div></article><section class="related"><h2>More projects</h2><div class="grid">${related.map(q=>card(q)).join('')}</div><a class="button" href="index.html#work">← Back to main page</a></section>${footer(true)}<dialog class="image-lightbox" aria-label="Full-screen artwork"><button type="button" class="lightbox-close" aria-label="Close full-screen image">×</button><img alt=""><p class="lightbox-caption"></p></dialog>`;
+ main.innerHTML=`<article><header class="project-hero"><a class="back" href="index.html#work" aria-label="Back to work">←</a><h1 style="--project-size:${d.titleSize}px">${escapeHTML(d.titleText)}</h1>${paragraphs.length?`<div class="project-info">${paragraphs.map(t=>`<p>${escapeHTML(t)}</p>`).join('')}</div>`:''}</header><div class="gallery"><div class="fig-gallery">${gallery(p,d)}</div></div></article><section class="related"><h2>More projects</h2><div class="grid">${related.map(q=>card(q)).join('')}</div><a class="button" href="index.html#work">← Back to main page</a></section>${footer(true)}<dialog class="image-lightbox" aria-label="Full-screen artwork"><button type="button" class="lightbox-control lightbox-close" aria-label="Close full-screen image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button type="button" class="lightbox-control lightbox-prev" aria-label="Previous image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button><div class="lightbox-stage"><img alt=""></div><button type="button" class="lightbox-control lightbox-next" aria-label="Next image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button><span class="lightbox-status" aria-live="polite"></span></dialog>`;
  initVideoPlayers(main);
  initImageLightbox(main);
 }
