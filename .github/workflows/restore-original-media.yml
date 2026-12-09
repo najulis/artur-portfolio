@@ -1,0 +1,25 @@
+name: Reassemble original portfolio media
+on:
+  push:
+    branches: [restore-original-videos]
+    paths: ['.media-staging/**']
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble exact originals and verify integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          while read -r sha name; do
+            cat ".media-staging/$name".part-* > "videos/$name"
+            test "$(git hash-object "videos/$name")" = "$sha"
+          done < .media-staging/manifest.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add videos
+          git commit -m "Reassemble verified original MP4 files"
+          git push origin HEAD:restore-original-videos
