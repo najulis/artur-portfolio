@@ -1,0 +1,54 @@
+name: Deploy to US.lt
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install lftp
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      - name: Prepare website
+        run: |
+          mkdir -p /tmp/website
+          git archive HEAD \
+            Artur-Mironiuk-CV-EN.pdf \
+            app.js assets fonts.css index.html \
+            project-data.js style.css \
+            video-player.js video-sources.js videos \
+            | tar -x -C /tmp/website
+
+      - name: Deploy via FTPS
+        env:
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          lftp --env-password -u arturmir \
+            ftp://ftp.arturmironiuk.lt <<'LFTP'
+          set cmd:fail-exit true
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate true
+          set net:max-retries 3
+          set net:timeout 30
+          mirror -R --parallel=4 --continue --verbose /tmp/website /domains/arturmironiuk.lt/public_html
+          bye
+          LFTP
+
+      - name: Verify website
+        run: |
+          curl --fail --location --retry 5 https://arturmironiuk.lt/
