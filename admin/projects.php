@@ -316,7 +316,7 @@ function formFields(string $action, string $version): void {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Projects — Portfolio Studio</title>
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -357,6 +357,12 @@ function formFields(string $action, string $version): void {
     <main class="workspace">
         <header class="topbar">
             <span class="muted">Workspace / Projects</span>
+
+            <a class="preview-button"
+               href="/admin/preview/"
+               target="_blank" rel="noopener">
+                Preview draft ↗
+            </a>
 
             <form method="post" class="inline-form">
                 <?php formFields('publish', $draft['version']); ?>
@@ -448,6 +454,12 @@ function formFields(string $action, string $version): void {
                     </label>
 
                     <button class="primary">Save draft</button>
+
+                    <a class="secondary project-preview-link"
+                       href="/admin/preview/?project=<?= rawurlencode($selected['id']) ?>"
+                       target="_blank" rel="noopener">
+                        Preview saved draft ↗
+                    </a>
                 </form>
             </section>
         <?php endif; ?>
