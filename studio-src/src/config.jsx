@@ -178,6 +178,36 @@ function Video({
   );
 }
 
+let publishedProjects = [];
+
+export async function loadPublishedProjects() {
+  const response = await fetch("/portfolio-content.json", {cache: "no-store"});
+  if (!response.ok) return;
+  const data = await response.json();
+  publishedProjects = (data.projects || []).filter(p => p.visible !== false);
+}
+
+function MoreProjects({title, puck}) {
+  const projects = publishedProjects.filter(p =>
+    p.title.trim().toLowerCase() !== String(title || "").trim().toLowerCase()
+  ).slice(0, 3);
+  if (!projects.length) return null;
+  return <section className="portfolio-related">
+    <h2>More projects</h2>
+    <div className="portfolio-related-grid">
+      {projects.map(p => <a key={p.id} href={"/?project=" + encodeURIComponent(p.id)}
+        onClick={e => {if (puck?.isEditing) e.preventDefault();}}>
+        <div className="portfolio-related-cover">
+          <img src={"/assets/" + p.cover} alt={p.title} loading="lazy"
+            style={p.crop ? {position:"absolute",width:p.crop[0]+"%",height:p.crop[1]+"%",left:p.crop[2]+"%",top:(p.crop[3] || 0)+"%",maxWidth:"none"} : {}}/>
+        </div>
+        <div className="portfolio-related-meta"><strong>{p.title}</strong><span>{p.type}</span></div>
+      </a>)}
+    </div>
+    <a className="portfolio-related-button" href="/#work" onClick={e => {if (puck?.isEditing) e.preventDefault();}}>← Back to main page</a>
+  </section>;
+}
+
 export const config = {
   root: {
     fields: {
@@ -205,7 +235,7 @@ export const config = {
 
     render: ({
       children, title, subtitle, description,
-      background, textColor, maxWidth
+      background, textColor, maxWidth, puck
     }) => (
       <div
         className="portfolio-page"
@@ -237,6 +267,7 @@ export const config = {
 
           {children}
         </main>
+        <MoreProjects title={title} puck={puck} />
         <footer className="portfolio-contact"><h2>Let’s create something</h2><div>+370 607 65775 <span>arturmironiuk27@gmail.com</span></div><small>© 2026 Artur Mironiuk</small></footer>
       </div>
     )

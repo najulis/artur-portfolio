@@ -11,7 +11,7 @@ import "@puckeditor/core/puck.css";
 
 import { api } from "./api";
 import { refreshLibrary, findMedia } from "./media";
-import { config } from "./config";
+import { config, loadPublishedProjects } from "./config";
 
 import "./styles.css";
 
@@ -546,11 +546,12 @@ function App() {
 
     Promise.all([
       refreshLibrary(),
+      loadPublishedProjects().catch(() => {}),
       api("get", null, {
         id: projectId || previewId
       })
     ])
-      .then(([, result]) => setProject(result))
+      .then(([, , result]) => setProject(result))
       .catch(e => setError(e.message));
   }, []);
 
