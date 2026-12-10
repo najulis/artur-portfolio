@@ -14,6 +14,7 @@ import { refreshLibrary, findMedia } from "./media";
 import { config, loadPublishedProjects } from "./config";
 
 import "./styles.css";
+import Homepage from "./homepage";
 
 const params = new URLSearchParams(location.search);
 const projectId = params.get("project");
@@ -571,4 +572,4 @@ function App() {
   return <Editor initialProject={project} />;
 }
 
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(params.has("homepage") ? <Homepage /> : <App />);
