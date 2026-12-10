@@ -316,7 +316,8 @@ function formFields(string $action, string $version): void {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Projects — Portfolio Studio</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
+<script src="cover-picker.js?v=1" defer></script>
 </head>
 <body>
 
@@ -341,7 +342,8 @@ function formFields(string $action, string $version): void {
             <a class="nav-item" href="/" target="_blank" rel="noopener">
                 View portfolio ↗
             </a>
-        </nav>
+        <a class="nav-item" href="media.php">Media library</a>
+</nav>
 
         <div class="sidebar-bottom">
             <strong><?= e($admin['name']) ?></strong>
@@ -395,7 +397,7 @@ function formFields(string $action, string $version): void {
                 <a class="muted" href="projects.php">← All projects</a>
 
                 <div class="editor-heading">
-                    <img src="../assets/<?= e($selected['cover']) ?>" alt="">
+                    <img id="selected-cover-preview" src="../assets/<?= e($selected['cover']) ?>" alt="">
                     <div>
                         <span class="eyebrow">EDIT PROJECT</span>
                         <h2><?= e($selected['title']) ?></h2>
@@ -421,7 +423,13 @@ function formFields(string $action, string $version): void {
                     <textarea name="description" rows="8"
                         maxlength="20000"><?= e($selected['description']) ?></textarea>
 
-                    <label>Cover image path</label>
+                    <label>Cover image</label>
+
+                    <button type="button"
+                        class="secondary"
+                        id="open-cover-picker">
+                        Browse media library ↗
+                    </button>
                     <input name="cover" required
                         value="<?= e($selected['cover']) ?>">
 

@@ -46,7 +46,7 @@ $storageMB = round($storage / 1000000, 1);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Portfolio Studio</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -80,6 +80,7 @@ $storageMB = round($storage / 1000000, 1);
                 Integrations
             </a>
         <a class="nav-item" href="projects.php">Projects</a>
+<a class="nav-item" href="media.php">Media library</a>
 </nav>
 
         <div class="sidebar-bottom">
