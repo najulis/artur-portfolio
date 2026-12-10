@@ -5,6 +5,9 @@ require dirname(__DIR__) . '/content.php';
 
 $admin = requireAdmin();
 
+header('X-Frame-Options: SAMEORIGIN');
+header("Content-Security-Policy: frame-ancestors 'self'");
+
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 
