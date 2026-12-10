@@ -484,7 +484,7 @@ function formFields(string $action, string $version): void {
         <?php endif; ?>
 
         <div class="topbar" style="margin:24px 0">
-            <h2>All projects</h2><a class="secondary" href="/admin/homepage.php">Edit homepage layout</a>
+            <h2>All projects</h2><a class="secondary" href="/admin/homepage.php">Edit homepage layout</a> <a class="secondary" href="/admin/design/">Visual design (experimental)</a>
             <a class="primary" href="/admin/studio/?new=1">+ New project</a>
         </div>
         <?php
