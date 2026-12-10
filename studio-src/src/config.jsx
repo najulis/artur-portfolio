@@ -187,10 +187,25 @@ export async function loadPublishedProjects() {
   publishedProjects = (data.projects || []).filter(p => p.visible !== false);
 }
 
-function MoreProjects({title, puck}) {
+const projectCategories = ["Illustration", "Motion & video", "Branding", "Social media"];
+
+function CategoryField({value, onChange}) {
+  const selected = Array.isArray(value) ? value : [];
+  return <div style={{display:"grid",gap:10}}>
+    {projectCategories.map(category => <label key={category} style={{display:"flex",alignItems:"center",gap:8,fontSize:13}}>
+      <input type="checkbox" checked={selected.includes(category)}
+        onChange={e => onChange(e.target.checked ? [...selected,category] : selected.filter(c=>c!==category))}/>
+      {category}
+    </label>)}
+  </div>;
+}
+
+function MoreProjects({title, groups, puck}) {
+  const selected = Array.isArray(groups) ? groups : [];
+  const score = p => (p.groups || []).filter(g => selected.includes(g)).length;
   const projects = publishedProjects.filter(p =>
     p.title.trim().toLowerCase() !== String(title || "").trim().toLowerCase()
-  ).slice(0, 3);
+  ).sort((a,b) => score(b)-score(a)).slice(0, 3);
   if (!projects.length) return null;
   return <section className="portfolio-related">
     <h2>More projects</h2>
@@ -212,7 +227,9 @@ export const config = {
   root: {
     fields: {
       title: text("Project title"),
-      subtitle: text("Subtitle"),
+      subtitle: text("Project type / card subtitle"),
+      groups: {type:"custom", label:"Portfolio categories", render: CategoryField},
+      section: {type:"select",label:"Homepage section",options:[{label:"Selected work",value:"selected"},{label:"Other work",value:"other"}]},
       description: {
         type: "textarea",
         label: "Project description"
@@ -226,6 +243,8 @@ export const config = {
     defaultProps: {
       title: "Untitled project",
       subtitle: "",
+      groups: [],
+      section: "selected",
       description: "",
       cover: "",
       background: "#faf7f3",
@@ -234,7 +253,7 @@ export const config = {
     },
 
     render: ({
-      children, title, subtitle, description,
+      children, title, subtitle, description, groups,
       background, textColor, maxWidth, puck
     }) => (
       <div
@@ -267,7 +286,7 @@ export const config = {
 
           {children}
         </main>
-        <MoreProjects title={title} puck={puck} />
+        <MoreProjects title={title} groups={groups} puck={puck} />
         <footer className="portfolio-contact"><h2>Let’s create something</h2><div>+370 607 65775 <span>arturmironiuk27@gmail.com</span></div><small>© 2026 Artur Mironiuk</small></footer>
       </div>
     )

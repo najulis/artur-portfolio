@@ -265,6 +265,8 @@ try {
                         'subtitle' => '',
                         'description' => '',
                         'cover' => '',
+                        'groups' => [],
+                        'section' => 'selected',
                         'background' => '#faf7f3',
                         'textColor' => '#2b2926',
                         'maxWidth' => 1312
