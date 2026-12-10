@@ -5,6 +5,29 @@ $admin = requireAdmin();
 $error = '';
 $success = '';
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_visual_archived') {
+    verifyCsrf();
+    $id = (string) ($_POST['id'] ?? '');
+    try {
+        $pdo->beginTransaction();
+        $stmt = $pdo->prepare("SELECT archived FROM cms_studio_projects WHERE id = ? FOR UPDATE");
+        $stmt->execute([$id]);
+        if ((int) $stmt->fetchColumn() !== 1) {
+            throw new RuntimeException('Only archived visual projects can be deleted.');
+        }
+        $pdo->prepare("DELETE FROM cms_studio_revisions WHERE project_id = ?")->execute([$id]);
+        $pdo->prepare("DELETE FROM cms_studio_projects WHERE id = ? AND archived = 1")->execute([$id]);
+        $pdo->commit();
+        header('Location: /admin/projects.php?deleted=1', true, 303);
+        exit;
+    } catch (Throwable $exception) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        http_response_code(409);
+        exit('Unable to delete archived project. Return to Projects and try again.');
+    }
+}
+if (isset($_GET['deleted'])) $success = 'Archived project deleted.';
+
 $categories = [
     'Illustration',
     'Motion & video',
@@ -488,6 +511,14 @@ function formFields(string $action, string $version): void {
                         <div class="project-actions">
                             <a class="secondary" href="/admin/studio/?project=<?= e($visual['id']) ?>"><?= $visual['archived'] ? 'View archived' : 'Visual editor' ?></a>
                             <a class="secondary" href="/admin/studio/?preview=<?= e($visual['id']) ?>" target="_blank" rel="noopener">Preview ↗</a>
+                            <?php if ($visual['archived']): ?>
+                            <form method="post" class="inline-form" onsubmit="return confirm('Permanently delete this archived project and its revision history? This cannot be undone.');">
+                                <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+                                <input type="hidden" name="action" value="delete_visual_archived">
+                                <input type="hidden" name="id" value="<?= e($visual['id']) ?>">
+                                <button class="secondary" style="color:#a12626" type="submit">Delete permanently</button>
+                            </form>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </article>
