@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -63,7 +63,16 @@ jobs:
 
       - name: Install lftp
         if: steps.prepare.outputs.count != '0'
-        run: command -v lftp || (sudo apt-get install -y lftp || (sudo apt-get update && sudo apt-get install -y lftp))
+        run: |
+          if command -v lftp >/dev/null; then exit 0; fi
+          if sudo apt-get install -y lftp; then exit 0; fi
+          sudo apt-get update
+          if sudo apt-get install -y lftp; then exit 0; fi
+          . /etc/os-release
+          test "$ID" = ubuntu
+          printf 'deb http://archive.ubuntu.com/ubuntu %s main universe\ndeb http://archive.ubuntu.com/ubuntu %s-updates main universe\ndeb http://security.ubuntu.com/ubuntu %s-security main universe\n' "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee /etc/apt/sources.list.d/lftp-fallback.list
+          sudo apt-get update
+          sudo apt-get install -y lftp
 
       - name: Deploy via FTPS
         if: steps.prepare.outputs.count != '0'
