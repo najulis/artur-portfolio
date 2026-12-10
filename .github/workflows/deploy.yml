@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: portfolio-production
@@ -15,25 +16,57 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Install lftp
-        run: sudo apt-get update && sudo apt-get install -y lftp
-
-      - name: Prepare website
+      - name: Prepare changed files
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
         run: |
           mkdir -p /tmp/website
-          git archive HEAD \
-            Artur-Mironiuk-CV-EN.pdf \
-            app.js assets fonts.css index.html \
-            project-data.js style.css \
-            video-player.js video-sources.js videos \
-            | tar -x -C /tmp/website
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' || true)
+          export BASE="$base"
+          if [ "$EVENT" != workflow_dispatch ] && [ -n "$base" ] && git fetch --no-tags --depth=1 origin "$base"; then
+            export MODE=incremental
+          else
+            export MODE=full
+          fi
+          python3 - <<'PY'
+          import os, subprocess, pathlib, shutil
+          allowed = {"Artur-Mironiuk-CV-EN.pdf", "app.js", "assets", "fonts.css", "index.html", "project-data.js", "style.css", "video-player.js", "video-sources.js", "videos"}
+          mode = os.environ["MODE"]
+          def git(*args):
+              return subprocess.check_output(["git", *args]).split(b"\0")
+          if mode == "incremental":
+              paths = git("diff", "--name-only", "--diff-filter=ACMRT", "-z", os.environ["BASE"], "HEAD")
+          else:
+              paths = git("ls-files", "-z")
+          count = 0
+          for raw in paths:
+              if not raw:
+                  continue
+              p = pathlib.Path(os.fsdecode(raw))
+              if p.parts[0] not in allowed or not p.is_file():
+                  continue
+              dest = pathlib.Path("/tmp/website") / p
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(p, dest)
+              print(p)
+              count += 1
+          print(f"{mode}: {count} files")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"count={count}\n")
+          PY
+
+      - name: Install lftp
+        if: steps.prepare.outputs.count != '0'
+        run: command -v lftp || (sudo apt-get install -y lftp || (sudo apt-get update && sudo apt-get install -y lftp))
 
       - name: Deploy via FTPS
+        if: steps.prepare.outputs.count != '0'
         env:
           LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
@@ -45,10 +78,9 @@ jobs:
           set ssl:verify-certificate true
           set net:max-retries 3
           set net:timeout 30
-          mirror -R --parallel=4 --continue --verbose /tmp/website /domains/arturmironiuk.lt/public_html
+          mirror -R --transfer-all --parallel=4 --verbose /tmp/website /domains/arturmironiuk.lt/public_html
           bye
           LFTP
 
       - name: Verify website
-        run: |
-          curl --fail --location --retry 5 https://arturmironiuk.lt/
+        run: curl --fail --silent --show-error --location --retry 5 -o /dev/null https://arturmironiuk.lt/
