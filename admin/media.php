@@ -54,29 +54,7 @@ $picker = ($_GET['picker'] ?? '') === 'cover';
             </div>
         </div>
 
-        <nav>
-            <span class="nav-label">WORKSPACE</span>
-
-            <a class="nav-item" href="/admin/">Overview</a>
-            <a class="nav-item" href="projects.php">Projects</a>
-            <a class="nav-item active" href="media.php">Media library</a>
-            <a class="nav-item" href="integrations.php">Integrations</a>
-            <a class="nav-item" href="accounts.php">Administrators</a>
-
-            <span class="nav-label">WEBSITE</span>
-
-            <a class="nav-item" href="/admin/preview/"
-                target="_blank" rel="noopener">
-                Preview draft ↗
-            </a>
-
-            <a class="nav-item" href="/"
-                target="_blank" rel="noopener">
-                View portfolio ↗
-            </a>
-        <a class="nav-item" href="/admin/builder/">Project Builder</a>
-<a class="nav-item" href="/admin/studio/">Visual Studio</a>
-</nav>
+        <nav><span class="nav-label">WORKSPACE</span><a class="nav-item" href="/admin/">Overview</a><a class="nav-item" href="/admin/projects.php">Projects</a><a class="nav-item" href="/admin/studio/">New project / Visual editor</a><a class="nav-item active" href="/admin/media.php">Media library</a><span class="nav-label">SETTINGS</span><a class="nav-item" href="/admin/integrations.php">Integrations</a><a class="nav-item" href="/admin/accounts.php">Administrators</a><a class="nav-item" href="/" target="_blank" rel="noopener">Live website ↗</a></nav>
 
         <div class="sidebar-bottom">
             <strong><?= e($admin['name']) ?></strong>

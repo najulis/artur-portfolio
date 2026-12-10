@@ -32,7 +32,7 @@ const color = label => ({
         type="color"
         value={/^#[0-9a-f]{6}$/i.test(value || "")
           ? value
-          : "#ffffff"}
+          : "#faf7f3"}
         onChange={e => onChange(e.target.value)}
       />
       <span>{value}</span>
@@ -198,8 +198,8 @@ export const config = {
       subtitle: "",
       description: "",
       cover: "",
-      background: "#ffffff",
-      textColor: "#202020",
+      background: "#faf7f3",
+      textColor: "#2b2926",
       maxWidth: 1312
     },
 
@@ -210,13 +210,12 @@ export const config = {
       <div
         className="portfolio-page"
         style={{
-          background: safeColor(background, "#ffffff"),
-          color: safeColor(textColor, "#202020")
+          background: safeColor(background, "#faf7f3"),
+          color: safeColor(textColor, "#2b2926")
         }}
       >
         <header className="portfolio-navigation">
-          <strong>Artur Mironiuk</strong>
-          <span>Portfolio</span>
+          <strong>Artur Mironiuk</strong><nav><span>Work</span><span>About</span><span>Contact</span></nav>
         </header>
 
         <main
@@ -226,7 +225,7 @@ export const config = {
           }}
         >
           <header className="portfolio-hero">
-            <h1>{title}</h1>
+            <span className="portfolio-back">←</span><h1>{title}</h1>
             {subtitle && <p>{subtitle}</p>}
 
             {description && (
@@ -238,6 +237,7 @@ export const config = {
 
           {children}
         </main>
+        <footer className="portfolio-contact"><h2>Let’s create something</h2><div>+370 607 65775 <span>arturmironiuk27@gmail.com</span></div><small>© 2026 Artur Mironiuk</small></footer>
       </div>
     )
   },
@@ -514,7 +514,7 @@ export const config = {
         background, radius, width
       }) => (
         <div style={{
-          background: safeColor(background, "#ffffff"),
+          background: safeColor(background, "#faf7f3"),
           borderRadius: bounded(radius, 0, 100),
           padding: bounded(padding, 0, 160, 24),
           width: `${bounded(width, 20, 100, 100)}%`,
@@ -573,8 +573,8 @@ export const config = {
       defaultProps: {
         label: "View project →",
         href: "",
-        background: "#202020",
-        foreground: "#ffffff",
+        background: "#2b2926",
+        foreground: "#faf7f3",
         radius: 0
       },
 
@@ -591,8 +591,8 @@ export const config = {
             if (puck?.isEditing) event.preventDefault();
           }}
           style={{
-            background: safeColor(background, "#202020"),
-            color: safeColor(foreground, "#ffffff"),
+            background: safeColor(background, "#2b2926"),
+            color: safeColor(foreground, "#faf7f3"),
             borderRadius: bounded(radius, 0, 80)
           }}
         >

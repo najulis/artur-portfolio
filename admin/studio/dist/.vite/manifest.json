@@ -1,6 +1,6 @@
 {
   "__vite-browser-external": {
-    "file": "assets/__vite-browser-external-CCPH5nxw.js",
+    "file": "assets/__vite-browser-external-DnLr2aT0.js",
     "name": "__vite-browser-external",
     "src": "__vite-browser-external",
     "isDynamicEntry": true,
@@ -8,16 +8,16 @@
       "src/main.jsx"
     ]
   },
-  "_chunk-ZOLLDKZQ-uxMxKcc0.js": {
-    "file": "assets/chunk-ZOLLDKZQ-uxMxKcc0.js",
+  "_chunk-ZOLLDKZQ-A8sPR4Us.js": {
+    "file": "assets/chunk-ZOLLDKZQ-A8sPR4Us.js",
     "name": "chunk-ZOLLDKZQ",
     "imports": [
       "src/main.jsx",
       "_dist-o2_bqwDQ.js"
     ]
   },
-  "_dist-DVQAa8iH.js": {
-    "file": "assets/dist-DVQAa8iH.js",
+  "_dist-4MF7TCO5.js": {
+    "file": "assets/dist-4MF7TCO5.js",
     "name": "dist",
     "imports": [
       "src/main.jsx",
@@ -29,69 +29,69 @@
     "name": "dist"
   },
   "node_modules/@puckeditor/core/dist/Editor-4RMHJRBF.mjs": {
-    "file": "assets/Editor-4RMHJRBF-B_mntr62.js",
+    "file": "assets/Editor-4RMHJRBF-BpXisZcl.js",
     "name": "Editor-4RMHJRBF",
     "src": "node_modules/@puckeditor/core/dist/Editor-4RMHJRBF.mjs",
     "isDynamicEntry": true,
     "imports": [
-      "_chunk-ZOLLDKZQ-uxMxKcc0.js",
+      "_chunk-ZOLLDKZQ-A8sPR4Us.js",
       "src/main.jsx",
-      "_dist-DVQAa8iH.js"
+      "_dist-4MF7TCO5.js"
     ]
   },
   "node_modules/@puckeditor/core/dist/Render-H3USS5FU.mjs": {
-    "file": "assets/Render-H3USS5FU-Dr2Pv5N5.js",
+    "file": "assets/Render-H3USS5FU-CTfyZ0j0.js",
     "name": "Render-H3USS5FU",
     "src": "node_modules/@puckeditor/core/dist/Render-H3USS5FU.mjs",
     "isDynamicEntry": true,
     "imports": [
-      "_chunk-ZOLLDKZQ-uxMxKcc0.js",
+      "_chunk-ZOLLDKZQ-A8sPR4Us.js",
       "src/main.jsx",
       "_dist-o2_bqwDQ.js"
     ]
   },
   "node_modules/@puckeditor/core/dist/full-YKRCOKOB.mjs": {
-    "file": "assets/full-YKRCOKOB-rCGqoNQa.js",
+    "file": "assets/full-YKRCOKOB-Czlu5wxw.js",
     "name": "full-YKRCOKOB",
     "src": "node_modules/@puckeditor/core/dist/full-YKRCOKOB.mjs",
     "isDynamicEntry": true,
     "imports": [
       "src/main.jsx",
-      "_dist-DVQAa8iH.js"
+      "_dist-4MF7TCO5.js"
     ]
   },
   "node_modules/@puckeditor/core/dist/loaded-GLSVWQPW.mjs": {
-    "file": "assets/loaded-GLSVWQPW-lQTZUuIq.js",
+    "file": "assets/loaded-GLSVWQPW-sU0wU9cq.js",
     "name": "loaded-GLSVWQPW",
     "src": "node_modules/@puckeditor/core/dist/loaded-GLSVWQPW.mjs",
     "isDynamicEntry": true,
     "imports": [
       "src/main.jsx",
-      "_dist-DVQAa8iH.js"
+      "_dist-4MF7TCO5.js"
     ]
   },
   "node_modules/@puckeditor/core/dist/loaded-PDPQMHYR.mjs": {
-    "file": "assets/loaded-PDPQMHYR-Bx2laXbS.js",
+    "file": "assets/loaded-PDPQMHYR-yYyZ6uqV.js",
     "name": "loaded-PDPQMHYR",
     "src": "node_modules/@puckeditor/core/dist/loaded-PDPQMHYR.mjs",
     "isDynamicEntry": true,
     "imports": [
       "src/main.jsx",
-      "_dist-DVQAa8iH.js"
+      "_dist-4MF7TCO5.js"
     ]
   },
   "node_modules/@puckeditor/core/dist/loaded-Y7QGLXJS.mjs": {
-    "file": "assets/loaded-Y7QGLXJS-BKtti7SN.js",
+    "file": "assets/loaded-Y7QGLXJS-BoP_UKsE.js",
     "name": "loaded-Y7QGLXJS",
     "src": "node_modules/@puckeditor/core/dist/loaded-Y7QGLXJS.mjs",
     "isDynamicEntry": true,
     "imports": [
       "src/main.jsx",
-      "_dist-DVQAa8iH.js"
+      "_dist-4MF7TCO5.js"
     ]
   },
   "src/main.jsx": {
-    "file": "assets/main-CAq1YSJl.js",
+    "file": "assets/main-CDFj58ta.js",
     "name": "main",
     "src": "src/main.jsx",
     "isEntry": true,
@@ -105,7 +105,7 @@
       "node_modules/@puckeditor/core/dist/Editor-4RMHJRBF.mjs"
     ],
     "css": [
-      "assets/main-Dh34f16K.css"
+      "assets/main-D77xJvLE.css"
     ]
   }
 }

@@ -265,8 +265,8 @@ try {
                         'subtitle' => '',
                         'description' => '',
                         'cover' => '',
-                        'background' => '#ffffff',
-                        'textColor' => '#202020',
+                        'background' => '#faf7f3',
+                        'textColor' => '#2b2926',
                         'maxWidth' => 1312
                     ]
                 ],
