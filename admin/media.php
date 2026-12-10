@@ -75,6 +75,7 @@ $picker = ($_GET['picker'] ?? '') === 'cover';
                 View portfolio ↗
             </a>
         <a class="nav-item" href="/admin/builder/">Project Builder</a>
+<a class="nav-item" href="/admin/studio/">Visual Studio</a>
 </nav>
 
         <div class="sidebar-bottom">
