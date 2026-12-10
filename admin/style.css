@@ -368,3 +368,97 @@ form .primary {
         flex-direction: column;
     }
 }
+
+.integration-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.integration-card {
+    margin: 0;
+    min-width: 0;
+}
+
+.integration-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 26px;
+}
+
+.service-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: #efefed;
+    font-weight: 800;
+    font-size: 17px;
+}
+
+.github-icon {
+    background: #171717;
+    color: #fff;
+}
+
+.figma-icon {
+    background: #f0ebff;
+    color: #6941c6;
+}
+
+.connection-status {
+    padding: 7px 10px;
+    border-radius: 20px;
+    background: #f1f1ef;
+    color: #777772;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.connection-status.connected {
+    background: #e8f4eb;
+    color: #28643a;
+}
+
+.integration-card h2 {
+    margin-bottom: 10px;
+    font-size: 25px;
+}
+
+.integration-card p {
+    line-height: 1.6;
+    margin-bottom: 24px;
+}
+
+.detail-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+}
+
+.detail-row span {
+    color: var(--muted);
+}
+
+.detail-row strong {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.integration-link {
+    margin-top: 20px;
+    width: 100%;
+}
+
+@media (max-width: 1050px) {
+    .integration-grid {
+        grid-template-columns: 1fr;
+    }
+}

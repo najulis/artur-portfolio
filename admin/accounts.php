@@ -72,6 +72,9 @@ $accounts = $pdo->query("
             <a class="nav-item active" href="/admin/accounts.php">
                 Administrators
             </a>
+            <a class="nav-item" href="integrations.php">
+                Integrations
+            </a>
         </nav>
 
         <div class="sidebar-bottom">

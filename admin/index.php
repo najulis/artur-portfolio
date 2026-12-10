@@ -76,6 +76,9 @@ $storageMB = round($storage / 1000000, 1);
             <a class="nav-item" href="/" target="_blank" rel="noopener">
                 View portfolio ↗
             </a>
+            <a class="nav-item" href="integrations.php">
+                Integrations
+            </a>
         </nav>
 
         <div class="sidebar-bottom">
