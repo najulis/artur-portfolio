@@ -1,6 +1,7 @@
 <?php
 require dirname(__DIR__).'/content.php';
 requireAdmin();
+require_once dirname(__DIR__).'/media-core.php';
 header('Content-Type: application/json');
 header('Cache-Control: private, no-store');
 try{
@@ -19,5 +20,6 @@ try{
    $draft=getDraft();
   }finally{$pdo->query("SELECT RELEASE_LOCK('portfolio_cms_content')");}
  }
- echo json_encode(['design'=>$draft['content']['experimentalDesign']??new stdClass(),'version'=>$draft['version']],JSON_THROW_ON_ERROR);
+ initialiseMedia();
+ echo json_encode(['media'=>array_merge(publicMedia(),privateMedia()),'projects'=>$draft['content']['projects'],'design'=>$draft['content']['experimentalDesign']??new stdClass(),'version'=>$draft['version']],JSON_THROW_ON_ERROR);
 }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();http_response_code(400);echo json_encode(['error'=>$e->getMessage()]);}
