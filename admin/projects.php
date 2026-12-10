@@ -343,6 +343,7 @@ function formFields(string $action, string $version): void {
                 View portfolio ↗
             </a>
         <a class="nav-item" href="media.php">Media library</a>
+<a class="nav-item" href="/admin/builder/">Project Builder</a>
 </nav>
 
         <div class="sidebar-bottom">

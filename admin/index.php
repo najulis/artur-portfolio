@@ -81,6 +81,7 @@ $storageMB = round($storage / 1000000, 1);
             </a>
         <a class="nav-item" href="projects.php">Projects</a>
 <a class="nav-item" href="media.php">Media library</a>
+<a class="nav-item" href="/admin/builder/">Project Builder</a>
 </nav>
 
         <div class="sidebar-bottom">

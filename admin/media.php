@@ -74,7 +74,8 @@ $picker = ($_GET['picker'] ?? '') === 'cover';
                 target="_blank" rel="noopener">
                 View portfolio ↗
             </a>
-        </nav>
+        <a class="nav-item" href="/admin/builder/">Project Builder</a>
+</nav>
 
         <div class="sidebar-bottom">
             <strong><?= e($admin['name']) ?></strong>

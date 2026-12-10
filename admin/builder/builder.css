@@ -1,0 +1,552 @@
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    background: #f5f5f2;
+    color: #202020;
+    font-family: -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+}
+
+button,
+input,
+textarea,
+select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.builder-shell button {
+    background: white;
+    color: #222;
+    border: 1px solid #deded8;
+    border-radius: 7px;
+    padding: 9px 13px;
+    width: auto;
+    margin: 0;
+}
+
+.builder-shell button:hover {
+    background: #efefeb;
+}
+
+.builder-shell button.button-dark {
+    background: #1d1d1d;
+    color: white;
+    border-color: #1d1d1d;
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.builder-shell {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-rows: 64px minmax(calc(100vh - 64px), auto);
+}
+
+.builder-header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 24px;
+    background: white;
+    border-bottom: 1px solid #deded8;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.builder-brand {
+    font-weight: 700;
+    color: #202020;
+    text-decoration: none;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#save-status {
+    font-size: 12px;
+    color: #777;
+}
+
+.builder-sidebar {
+    background: #fff;
+    border-right: 1px solid #deded8;
+    padding: 20px 14px;
+}
+
+.sidebar-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sidebar-heading h2 {
+    font-size: 17px;
+}
+
+.hint {
+    color: #777;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.project-list-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding: 7px;
+    border-radius: 8px;
+}
+
+.project-list-row.selected {
+    background: #edede7;
+}
+
+.project-list-row.archived {
+    opacity: .55;
+}
+
+.project-list-row button.project-list-title {
+    background: transparent;
+    border: 0;
+    flex: 1;
+    text-align: left;
+    overflow-wrap: anywhere;
+    padding: 5px;
+}
+
+.project-list-row small {
+    color: #777;
+    font-size: 10px;
+}
+
+.sidebar-links {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 40px;
+    border-top: 1px solid #ddd;
+    padding-top: 20px;
+    font-size: 12px;
+}
+
+.sidebar-links a {
+    color: #555;
+}
+
+.builder-workspace {
+    padding: 30px;
+    min-width: 0;
+}
+
+.welcome {
+    max-width: 650px;
+    margin: 12vh auto;
+}
+
+.welcome h1 {
+    font-size: clamp(32px, 5vw, 65px);
+    letter-spacing: -.05em;
+    line-height: 1.05;
+}
+
+.welcome p {
+    color: #666;
+    line-height: 1.7;
+}
+
+.overline {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.8px;
+    color: #777;
+}
+
+.project-settings,
+.canvas-section {
+    background: white;
+    border: 1px solid #deded8;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.settings-title,
+.canvas-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.settings-title h1 {
+    font-size: 32px;
+    letter-spacing: -1.5px;
+    margin: 8px 0 24px;
+}
+
+.settings-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 28px;
+}
+
+.settings-grid label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 12px 0 8px;
+}
+
+.settings-grid input,
+.settings-grid textarea,
+.settings-grid select,
+.property-control input,
+.property-control select {
+    width: 100%;
+    border: 1px solid #deded8;
+    border-radius: 7px;
+    padding: 10px;
+    background: #fafaf8;
+    color: #222;
+}
+
+button.cover-preview {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #efefeb;
+    padding: 0;
+    overflow: hidden;
+}
+
+.cover-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+label.category-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 400;
+}
+
+.category-option input {
+    width: 15px;
+    margin: 0;
+    accent-color: #222;
+}
+
+.device-switch {
+    display: flex;
+    background: #efefeb;
+    padding: 4px;
+    border-radius: 8px;
+}
+
+.device-switch button {
+    background: transparent;
+    border: 0;
+}
+
+.device-switch button.active {
+    background: white;
+    box-shadow: 0 1px 5px #00000012;
+}
+
+.block-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 15px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.canvas {
+    background: #f7f7f4;
+    padding: 20px;
+    margin-top: 20px;
+    border-radius: 10px;
+    min-height: 250px;
+}
+
+.canvas.mobile-canvas {
+    max-width: 430px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.empty-canvas {
+    padding: 60px 20px;
+    text-align: center;
+    color: #777;
+    border: 1px dashed #ccc;
+    border-radius: 8px;
+}
+
+.canvas-block {
+    background: white;
+    border: 1px solid #deded8;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.canvas-block.drag-target {
+    outline: 2px solid #777;
+}
+
+.block-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px;
+    background: #fdfdfb;
+    border-bottom: 1px solid #eee;
+    flex-wrap: wrap;
+}
+
+.block-header strong {
+    flex: 1;
+    text-transform: capitalize;
+    font-size: 12px;
+}
+
+.block-header button {
+    padding: 5px 8px;
+    font-size: 11px;
+}
+
+.drag-handle {
+    font-size: 22px;
+    cursor: grab;
+    color: #777;
+}
+
+.block-properties {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+}
+
+.property-control {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 10px;
+    width: 100px;
+    color: #666;
+}
+
+.property-control input,
+.property-control select {
+    padding: 6px;
+    margin: 0;
+}
+
+.canvas-text {
+    width: 100%;
+    padding: 20px;
+    border: 0;
+    background: white;
+    resize: vertical;
+    line-height: 1.2;
+    color: #222;
+}
+
+.canvas-gallery {
+    display: grid;
+    padding: 14px;
+}
+
+.gallery-item {
+    min-width: 0;
+}
+
+.gallery-item img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.video-tile {
+    min-height: 110px;
+    padding: 15px;
+    background: #222;
+    color: white;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.gallery-item-controls {
+    display: flex;
+    gap: 5px;
+    margin: 8px 0;
+}
+
+.gallery-item-controls button {
+    padding: 4px 8px;
+}
+
+.alt-input {
+    width: 100%;
+    font-size: 11px;
+    padding: 7px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+button.add-media-button {
+    margin: 0 14px 14px;
+    border-style: dashed;
+}
+
+.spacer-preview {
+    background: repeating-linear-gradient(
+        45deg,
+        #f6f6f3,
+        #f6f6f3 8px,
+        #eeeeea 8px,
+        #eeeeea 16px
+    );
+}
+
+#media-dialog {
+    width: min(1000px, 94vw);
+    max-height: 85vh;
+    padding: 24px;
+    border: 0;
+    border-radius: 12px;
+    background: white;
+}
+
+#media-dialog::backdrop {
+    background: #0008;
+}
+
+.dialog-header,
+.dialog-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.dialog-header {
+    justify-content: space-between;
+}
+
+.dialog-controls input {
+    flex: 1;
+    min-width: 150px;
+}
+
+#media-results {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill, minmax(140px, 1fr)
+    );
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.picker-card {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    background: white;
+    color: #222;
+    padding: 0 0 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+    text-align: left;
+}
+
+.picker-card img,
+.picker-card .video-tile {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.picker-card strong,
+.picker-card small {
+    padding: 0 10px;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.picker-card small {
+    color: #777;
+}
+
+#notification {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    max-width: 400px;
+    padding: 16px 20px;
+    border-radius: 8px;
+    background: #222;
+    color: white;
+    z-index: 100;
+}
+
+#notification.error {
+    background: #922b2b;
+}
+
+@media (max-width: 850px) {
+    .builder-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .builder-sidebar {
+        border-right: 0;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .builder-workspace {
+        padding: 15px;
+    }
+
+    .settings-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .builder-header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .project-settings,
+    .canvas-section {
+        padding: 15px;
+    }
+}
