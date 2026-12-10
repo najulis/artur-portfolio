@@ -36,7 +36,7 @@ jobs:
           fi
           python3 - <<'PY'
           import os, subprocess, pathlib, shutil
-          allowed = {"admin", "Artur-Mironiuk-CV-EN.pdf", "app.js", "assets", "fonts.css", "index.html", "project-data.js", "style.css", "video-player.js", "video-sources.js", "videos"}
+          allowed = {"portfolio-content.json", "admin", "Artur-Mironiuk-CV-EN.pdf", "app.js", "assets", "fonts.css", "index.html", "project-data.js", "style.css", "video-player.js", "video-sources.js", "videos"}
           mode = os.environ["MODE"]
           def git(*args):
               return subprocess.check_output(["git", *args]).split(b"\0")

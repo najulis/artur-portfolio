@@ -1,7 +1,7 @@
 import {caseStudies} from './project-data.js';
 import {videoSources} from './video-sources.js?v=5';
 import {videoMarkup, initVideoPlayers} from './video-player.js?v=5';
-const projects=[
+const originalProjects=[
  {id:'walk15',title:'Walk15',type:'Branding | Illustration | Ads | UX/UI | Animation',cover:'1a021.webp',crop:[116.27,116.11,-8.71,-6.38],groups:['Illustration','Motion & video','Branding','Social media']},
  {id:'skinija',title:'Skinija',type:'Campaigns | Social media | Animation',cover:'458f0.webp',groups:['Motion & video','Social media']},
  {id:'heart-warmers',title:'Heart Warmers',type:'Illustration',cover:'6b50c.webp',crop:[156.11,181.35,-26.4,-38.13],groups:['Illustration']},
@@ -16,9 +16,25 @@ const projects=[
  {id:'viriesg',title:'VIRIesg',type:'Motion graphics video',cover:'d8306.webp',crop:[143.2,123.94,-21.54,-11.88],groups:['Motion & video']},
  {id:'outside-the-box',title:"Can't think outside of the box?",type:'Posters',cover:'27d3d.webp',crop:[104.98,100.31,-4.99,-.05],groups:[]}
 ];
+let content;
+try {
+ const response = await fetch('./portfolio-content.json', {cache:'no-cache'});
+ if (!response.ok) throw new Error('Content unavailable');
+ content = await response.json();
+ if (!Array.isArray(content.projects)) throw new Error('Invalid content');
+} catch {
+ content = {projects:originalProjects};
+}
+const projects=content.projects.filter(p=>p.visible!==false);
 const byId=Object.fromEntries(projects.map(p=>[p.id,p]));
 const filters=['All','Illustration','Motion & video','Branding','Social media'];
-const filterOrders={'Illustration':['walk15','heart-warmers','flower-town','breadtopia'],'Motion & video':['walk15','skinija','rovaltra','lauksva','viriesg'],'Branding':['walk15','brandbook-peeks','logofolio','fish-packaging'],'Social media':['walk15','skinija','social-media-style','lauksva']};
+const originalFilterOrders={'Illustration':['walk15','heart-warmers','flower-town','breadtopia'],'Motion & video':['walk15','skinija','rovaltra','lauksva','viriesg'],'Branding':['walk15','brandbook-peeks','logofolio','fish-packaging'],'Social media':['walk15','skinija','social-media-style','lauksva']};
+const filterOrders=Object.fromEntries(
+ filters.slice(1).map(f=>[
+  f,
+  projects.filter(p=>p.groups.includes(f)).map(p=>p.id)
+ ])
+);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cropStyle=c=>c?'--iw:'+c[0]+'%;--ih:'+c[1]+'%;--ix:'+c[2]+'%;--iy:'+c[3]+'%':'';
 const asset=file=>'assets/'+file;
@@ -30,7 +46,7 @@ function home(){main.innerHTML=`<section class="hero"><div class="hero-title-wra
 const buttons=[...document.querySelectorAll('.filter')],results=document.querySelector('#work-results');
 let selectedFilter=null;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const filterMarkup=filter=>filter==='All'?section('Selected work',projects.slice(0,4),true)+section('Collections',projects.slice(4,7))+section('More work',projects.slice(7)):section(filter,filterOrders[filter].map(id=>byId[id]),true,true);
+const filterMarkup=filter=>filter==='All'?section('Selected work',projects.filter((p,i)=>(p.section||(i<4?'selected':i<7?'collections':'more'))==='selected'),true)+section('Collections',projects.filter((p,i)=>(p.section||(i<4?'selected':i<7?'collections':'more'))==='collections'))+section('More work',projects.filter((p,i)=>(p.section||(i<4?'selected':i<7?'collections':'more'))==='more')):section(filter,filterOrders[filter].map(id=>byId[id]),true,true);
 function update(filter){
  if(!filters.includes(filter))filter='All';
  selectedFilter=filter;
@@ -171,8 +187,9 @@ function project(p){
  document.title=p.title+' — Artur Mironiuk';
  const d=caseStudies[p.id][mobileLayout.matches?'mobile':'desktop'];
  const related=d.related.map(id=>byId[id]).filter(Boolean);
- const paragraphs=d.paras.flatMap(t=>t.split(/\n\s*\n/)).filter(Boolean);
- main.innerHTML=`<article><header class="project-hero"><a class="back" href="index.html#work" aria-label="Back to work">←</a><h1 style="--project-size:${d.titleSize}px">${escapeHTML(d.titleText)}</h1>${paragraphs.length?`<div class="project-info">${paragraphs.map(t=>`<p>${p.id==='walk15'?escapeHTML(t).replace('Download it here!','<a href="http://onelink.to/walk15app" target="_blank" rel="noopener noreferrer" class="project-download-link">Download it here!</a>'):escapeHTML(t)}</p>`).join('')}</div>`:''}</header><div class="gallery"><div class="fig-gallery">${gallery(p,d)}</div></div></article><section class="related"><h2>More projects</h2><div class="grid">${related.map(q=>card(q)).join('')}</div><a class="button" href="index.html#work">← Back to main page</a></section>${footer(true)}<dialog class="image-lightbox" aria-label="Full-screen artwork"><button type="button" class="lightbox-control lightbox-close" aria-label="Close full-screen image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button type="button" class="lightbox-control lightbox-prev" aria-label="Previous image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button><div class="lightbox-stage"><img draggable="false" alt=""></div><button type="button" class="lightbox-control lightbox-next" aria-label="Next image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button><span class="lightbox-status" aria-live="polite"></span></dialog>`;
+ const description=(typeof p.description==='string' && p.description!==p.originalDescription)?[p.description]:d.paras;
+ const paragraphs=description.flatMap(t=>t.split(/\n\s*\n/)).filter(Boolean);
+ main.innerHTML=`<article><header class="project-hero"><a class="back" href="index.html#work" aria-label="Back to work">←</a><h1 style="--project-size:${d.titleSize}px">${escapeHTML(p.title)}</h1>${paragraphs.length?`<div class="project-info">${paragraphs.map(t=>`<p>${p.id==='walk15'?escapeHTML(t).replace('Download it here!','<a href="http://onelink.to/walk15app" target="_blank" rel="noopener noreferrer" class="project-download-link">Download it here!</a>'):escapeHTML(t)}</p>`).join('')}</div>`:''}</header><div class="gallery"><div class="fig-gallery">${gallery(p,d)}</div></div></article><section class="related"><h2>More projects</h2><div class="grid">${related.map(q=>card(q)).join('')}</div><a class="button" href="index.html#work">← Back to main page</a></section>${footer(true)}<dialog class="image-lightbox" aria-label="Full-screen artwork"><button type="button" class="lightbox-control lightbox-close" aria-label="Close full-screen image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button type="button" class="lightbox-control lightbox-prev" aria-label="Previous image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button><div class="lightbox-stage"><img draggable="false" alt=""></div><button type="button" class="lightbox-control lightbox-next" aria-label="Next image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button><span class="lightbox-status" aria-live="polite"></span></dialog>`;
  initVideoPlayers(main);
  initImageLightbox(main);
 }
