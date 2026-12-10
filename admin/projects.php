@@ -331,7 +331,7 @@ function formFields(string $action, string $version): void {
             </div>
         </div>
 
-        <nav><span class="nav-label">WORKSPACE</span><a class="nav-item" href="/admin/">Overview</a><a class="nav-item active" href="/admin/projects.php">Projects</a><a class="nav-item" href="/admin/studio/">New project / Visual editor</a><a class="nav-item" href="/admin/media.php">Media library</a><span class="nav-label">SETTINGS</span><a class="nav-item" href="/admin/integrations.php">Integrations</a><a class="nav-item" href="/admin/accounts.php">Administrators</a><a class="nav-item" href="/" target="_blank" rel="noopener">Live website ↗</a></nav>
+        <nav><span class="nav-label">WORKSPACE</span><a class="nav-item" href="/admin/">Overview</a><a class="nav-item active" href="/admin/projects.php">Projects</a><a class="nav-item" href="/admin/media.php">Media library</a><span class="nav-label">SETTINGS</span><a class="nav-item" href="/admin/integrations.php">Integrations</a><a class="nav-item" href="/admin/accounts.php">Administrators</a><a class="nav-item" href="/" target="_blank" rel="noopener">Live website ↗</a></nav>
 
         <div class="sidebar-bottom">
             <strong><?= e($admin['name']) ?></strong>
@@ -357,7 +357,7 @@ function formFields(string $action, string $version): void {
             <form method="post" class="inline-form">
                 <?php formFields('publish', $draft['version']); ?>
                 <button class="primary" type="submit"
-                    onclick="return confirm('Publish all current drafts to the live website?')">
+                    onclick="return confirm('Publish changes to existing published projects? New visual drafts will remain private.')">
                     Publish changes ↗
                 </button>
             </form>
@@ -460,7 +460,38 @@ function formFields(string $action, string $version): void {
             </section>
         <?php endif; ?>
 
+        <div class="topbar" style="margin:24px 0">
+            <h2>All projects</h2>
+            <a class="primary" href="/admin/studio/?new=1">+ New project</a>
+        </div>
+        <?php
+        $visualDrafts = [];
+        if ($pdo->query("SHOW TABLES LIKE 'cms_studio_projects'")->fetchColumn()) {
+            $visualDrafts = $pdo->query("SELECT id,title,document,archived,updated_at FROM cms_studio_projects ORDER BY archived,updated_at DESC")->fetchAll();
+        }
+        ?>
         <div class="project-grid">
+            <?php foreach ($visualDrafts as $visual):
+                $props = json_decode($visual['document'], true)['root']['props'] ?? [];
+                $cover = (string)($props['cover'] ?? '');
+                $coverUrl = preg_match('/^[a-f0-9]{32}$/D', $cover) ? '/admin/media-file.php?id='.$cover : (str_starts_with($cover,'assets/') && !str_contains($cover,'..') ? '/'.$cover : '');
+            ?>
+                <article class="panel project-card">
+                    <a href="/admin/studio/?project=<?= e($visual['id']) ?>">
+                        <?php if ($coverUrl): ?><img class="project-cover" src="<?= e($coverUrl) ?>" alt="" loading="lazy">
+                        <?php else: ?><div class="project-cover" style="display:grid;place-items:center;background:#e4ded5;color:#7a756e">Private project</div><?php endif; ?>
+                    </a>
+                    <div class="project-card-body">
+                        <div class="project-card-title"><h2><?= e($visual['title']) ?></h2><span class="connection-status"><?= $visual['archived'] ? 'Archived' : 'Draft' ?></span></div>
+                        <p class="muted"><?= e((string)($props['subtitle'] ?? '')) ?></p>
+                        <small><?= e(implode(' · ',array_filter((array)($props['groups'] ?? []),'is_string'))) ?></small>
+                        <div class="project-actions">
+                            <a class="secondary" href="/admin/studio/?project=<?= e($visual['id']) ?>"><?= $visual['archived'] ? 'View archived' : 'Visual editor' ?></a>
+                            <a class="secondary" href="/admin/studio/?preview=<?= e($visual['id']) ?>" target="_blank" rel="noopener">Preview ↗</a>
+                        </div>
+                    </div>
+                </article>
+            <?php endforeach; ?>
             <?php foreach ($projects as $project): ?>
                 <article class="panel project-card">
                     <a href="?project=<?= rawurlencode($project['id']) ?>">

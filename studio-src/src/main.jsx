@@ -33,7 +33,7 @@ function ErrorPage({ message }) {
     <div className="studio-loading">
       <h2>Unable to load Studio</h2>
       <p>{message}</p>
-      <a href="/admin/studio/">Return to projects</a>
+      <a href="/admin/projects.php">Return to projects</a>
     </div>
   );
 }
@@ -136,6 +136,7 @@ function Dashboard() {
 
   useEffect(() => {
     refresh().catch(e => setError(e.message));
+    if (params.get("new") === "1") create();
   }, []);
 
   async function create() {
@@ -166,7 +167,7 @@ function Dashboard() {
   return (
     <div className="studio-dashboard">
       <header className="studio-dashboard-nav">
-        <a href="/admin/studio/" className="studio-wordmark">
+        <a href="/admin/projects.php" className="studio-wordmark">
           AM<span>.</span> Studio
         </a>
 
@@ -398,7 +399,7 @@ function Editor({ initialProject }) {
     <div className="studio-editor-shell">
       <header className="studio-editor-topbar">
         <a
-          href="/admin/studio/"
+          href="/admin/projects.php"
           onClick={event => {
             if (dirty && !confirm("Discard unsaved changes?")) {
               event.preventDefault();
