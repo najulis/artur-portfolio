@@ -19,28 +19,80 @@ const csrf = document.querySelector('#media-csrf').value;
 
 let uploading = false;
 
+
+const groups = [
+    ...document.querySelectorAll('.media-group')
+];
+
 function filterMedia() {
     const term = search.value.toLowerCase().trim();
+
+    const filtering =
+        term !== '' ||
+        type.value !== 'all' ||
+        status.value !== 'all';
+
     let count = 0;
 
-    for (const card of cards) {
-        const matches =
-            card.dataset.name.toLowerCase().includes(term) &&
-            (type.value === 'all' ||
-                card.dataset.type === type.value) &&
-            (status.value === 'all' ||
-                card.dataset.status === status.value);
+    for (const group of groups) {
+        let groupCount = 0;
 
-        card.hidden = !matches;
+        const title = group.querySelector(
+            '.group-heading strong'
+        ).textContent.toLowerCase();
 
-        if (matches) count++;
+        for (const card of group.querySelectorAll('.media-card')) {
+            const matches =
+                (
+                    card.dataset.name.toLowerCase().includes(term) ||
+                    title.includes(term)
+                ) &&
+                (
+                    type.value === 'all' ||
+                    card.dataset.type === type.value
+                ) &&
+                (
+                    status.value === 'all' ||
+                    card.dataset.status === status.value
+                );
+
+            card.hidden = !matches;
+
+            if (matches) groupCount++;
+        }
+
+        group.hidden = filtering && groupCount === 0;
+
+        group.querySelector('.group-count').textContent =
+            `${groupCount} files`;
+
+        if (filtering && groupCount > 0) {
+            group.open = true;
+        }
+
+        count += groupCount;
     }
 
     document.querySelector('#media-count').textContent =
-        `${count} files`;
+        `${count} media references across pages`;
 
-    document.querySelector('#media-empty').hidden = count !== 0;
+    document.querySelector('#media-empty').hidden =
+        count !== 0;
 }
+
+document.querySelector('#expand-groups')
+    .addEventListener('click', () => {
+        groups.forEach(group => {
+            if (!group.hidden) group.open = true;
+        });
+    });
+
+document.querySelector('#collapse-groups')
+    .addEventListener('click', () => {
+        groups.forEach(group => {
+            group.open = false;
+        });
+    });
 
 search.addEventListener('input', filterMedia);
 type.addEventListener('change', filterMedia);

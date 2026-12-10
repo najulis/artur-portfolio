@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . '/media-core.php';
+require __DIR__ . '/media-groups.php';
 
 $admin = requireAdmin();
 
@@ -24,7 +24,7 @@ $usage = min(100, round(
     1
 ));
 
-$items = array_merge($private, $public);
+$groups = groupedMedia($public, $private);
 
 $picker = ($_GET['picker'] ?? '') === 'cover';
 ?>
@@ -38,9 +38,9 @@ $picker = ($_GET['picker'] ?? '') === 'cover';
     <title>Media library — Portfolio Studio</title>
 
     <link rel="stylesheet" href="style.css?v=5">
-    <link rel="stylesheet" href="media.css?v=1">
+    <link rel="stylesheet" href="media.css?v=2">
 
-    <script src="media.js?v=1" defer></script>
+    <script src="media.js?v=2" defer></script>
 </head>
 <body>
 
@@ -188,9 +188,54 @@ $picker = ($_GET['picker'] ?? '') === 'cover';
 
         <p id="media-count" class="muted"></p>
 
-        <div class="media-grid" id="media-grid">
+        <div class="media-group-controls">
+            <button type="button" class="secondary"
+                id="expand-groups">Expand all</button>
+            <button type="button" class="secondary"
+                id="collapse-groups">Collapse all</button>
+        </div>
 
-            <?php foreach ($items as $item): ?>
+        <div id="media-grid">
+
+        <?php foreach ($groups as $group): ?>
+
+            <?php
+            $groupItems = array_values($group['items']);
+
+            if ($picker) {
+                $groupItems = array_values(array_filter(
+                    $groupItems,
+                    static fn($item) =>
+                        $item['status'] === 'published' &&
+                        $item['type'] === 'image' &&
+                        $item['directory'] === 'assets'
+                ));
+            }
+
+            if (!$groupItems && $picker) continue;
+            ?>
+
+            <details class="media-group"
+                <?= $group['id'] === 'homepage' ? 'open' : '' ?>>
+
+                <summary>
+                    <div class="group-heading">
+                        <strong><?= e($group['title']) ?></strong>
+                        <small><?= e($group['description']) ?></small>
+                    </div>
+
+                    <span class="group-count">
+                        <?= count($groupItems) ?> files
+                    </span>
+                </summary>
+
+                <div class="media-grid">
+
+                <?php if (!$groupItems): ?>
+                    <p class="muted">No media in this group.</p>
+                <?php endif; ?>
+
+            <?php foreach ($groupItems as $item): ?>
 
                 <?php
                 $selectable =
@@ -202,7 +247,10 @@ $picker = ($_GET['picker'] ?? '') === 'cover';
                 <?php if ($picker && !$selectable) continue; ?>
 
                 <article class="media-card"
-                    data-name="<?= e($item['name']) ?>"
+                    data-name="<?= e(
+                        ($item['label'] ?? '') . ' ' .
+                        $item['name']
+                    ) ?>"
                     data-type="<?= e($item['type']) ?>"
                     data-status="<?= e($item['status']) ?>">
 
@@ -221,10 +269,18 @@ $picker = ($_GET['picker'] ?? '') === 'cover';
 
                         <?php else: ?>
 
-                            <div class="video-placeholder">
-                                <span>▶</span>
-                                <small>VIDEO</small>
-                            </div>
+                            <?php if (!empty($item['poster'])): ?>
+                                <img src="<?= e($item['poster']) ?>"
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async">
+                                <span class="video-play-overlay">▶</span>
+                            <?php else: ?>
+                                <div class="video-placeholder">
+                                    <span>▶</span>
+                                    <small>VIDEO</small>
+                                </div>
+                            <?php endif; ?>
 
                         <?php endif; ?>
 
@@ -235,8 +291,14 @@ $picker = ($_GET['picker'] ?? '') === 'cover';
 
                     <div class="media-details">
                         <strong title="<?= e($item['name']) ?>">
-                            <?= e($item['name']) ?>
+                            <?= e($item['label'] ?? $item['name']) ?>
                         </strong>
+
+                        <?php if (!empty($item['role'])): ?>
+                            <small class="media-role">
+                                <?= e($item['role']) ?>
+                            </small>
+                        <?php endif; ?>
 
                         <small>
                             <?= e(formatBytes($item['size'])) ?>
@@ -254,6 +316,12 @@ $picker = ($_GET['picker'] ?? '') === 'cover';
                 </article>
 
             <?php endforeach; ?>
+
+                </div>
+            </details>
+
+        <?php endforeach; ?>
+
         </div>
 
         <p class="muted" id="media-empty" hidden>
