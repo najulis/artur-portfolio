@@ -44,6 +44,7 @@ $html = str_replace(
     $html
 );
 
+$editor = '/admin/design/' . (isset($_GET['project']) ? '?project=' . rawurlencode((string)$_GET['project']) : '');
 $toolbar = '
 <div class="cms-preview-toolbar">
     <div class="cms-preview-label">
@@ -53,8 +54,8 @@ $toolbar = '
 
     <div class="cms-preview-actions">
         <a href="/admin/preview/">Home</a>
-        <a href="/admin/projects.php">Back to editor</a>
-        <a href="/" target="_blank" rel="noopener">
+        <a href="' . e($editor) . '">Edit this page</a>
+        <a href="/?studio=1" target="_blank" rel="noopener">
             Live website ↗
         </a>
     </div>

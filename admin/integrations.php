@@ -110,7 +110,7 @@ if (!empty($figma['token'])) {
             </div>
         </div>
 
-        <nav><span class="nav-label">WORKSPACE</span><a class="nav-item" href="/admin/">Overview</a><a class="nav-item" href="/admin/projects.php">Projects</a><a class="nav-item" href="/admin/media.php">Media library</a><span class="nav-label">SETTINGS</span><a class="nav-item active" href="/admin/integrations.php">Integrations</a><a class="nav-item" href="/admin/accounts.php">Administrators</a><a class="nav-item" href="/" target="_blank" rel="noopener">Live website ↗</a></nav>
+        <nav><span class="nav-label">WORKSPACE</span><a class="nav-item" href="/admin/">Overview</a><a class="nav-item" href="/admin/projects.php">Projects</a><a class="nav-item" href="/admin/design/">Edit site</a><a class="nav-item" href="/admin/media.php">Media library</a><span class="nav-label">SETTINGS</span><a class="nav-item active" href="/admin/integrations.php">Integrations</a><a class="nav-item" href="/admin/accounts.php">Administrators</a><a class="nav-item" href="/?studio=1" target="_blank" rel="noopener">Live website ↗</a></nav>
 
         <div class="sidebar-bottom">
             <strong><?= e($admin['name']) ?></strong>
@@ -199,7 +199,7 @@ if (!empty($figma['token'])) {
                 <h2>Figma</h2>
 
                 <p class="muted">
-                    Design files, frame imports and artwork synchronisation.
+                    Import a frame as editable layers in Design Studio.
                 </p>
 
                 <div class="detail-row">
@@ -219,6 +219,7 @@ if (!empty($figma['token'])) {
                     <strong>Private server configuration</strong>
                 </div>
 
+                <a class="secondary integration-link" href="/admin/design/?import=1">Import a frame</a>
                 <a class="secondary integration-link"
                    href="https://www.figma.com/settings"
                    target="_blank" rel="noopener">

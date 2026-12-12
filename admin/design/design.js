@@ -1,67 +1,960 @@
-const $=s=>document.querySelector(s),frame=$('#canvas'),layers=$('#layers'),inspector=$('#inspector'),status=$('#status');
-let media=[],projects=[],design={},version='',page=new URLSearchParams(location.search).get('project')||'',selected=null,doc=null,entries=[],preview=false,dirty=false,observer=null;
-const properties=['fontSize','fontWeight','lineHeight','letterSpacing','color','backgroundColor','padding','margin','gap','width','maxWidth','height','borderRadius','textAlign','objectFit','display','position','top','right','bottom','left','opacity','transform','zIndex','border','boxShadow','overflow','alignItems','justifyContent','flexDirection','gridTemplateColumns','backgroundImage','backgroundSize','backgroundPosition','minWidth','minHeight','maxHeight','aspectRatio','visibility'];
-const selector='main, main *, body > header, body > header *';
-function key(el){if(el.dataset.designOriginal)return '[data-design-original='+el.dataset.designOriginal+']';if(el.dataset.designId)return '[data-design-id='+el.dataset.designId+']';const parts=[];while(el&&el!==doc.body){let i=0,n=el;while((n=n.previousElementSibling))i++;parts.unshift(el.tagName.toLowerCase()+':nth-child('+(i+1)+')');el=el.parentElement}return 'body>'+parts.join('>')}
-function record(el){return (design[page||'home']??={})[key(el)]??=(({}))}
-const pseudoProps=[...properties,'content','pointerEvents'];
-function pseudoRules(){let sheet=doc.getElementById('design-pseudo-rules');if(!sheet){sheet=doc.createElement('style');sheet.id='design-pseudo-rules';doc.head.append(sheet)}sheet.textContent='';for(const [path,r] of Object.entries(design[page||'home']||{})){if(!/::(before|after|marker)$/.test(path))continue;try{const i=sheet.sheet.insertRule(path+'{}',sheet.sheet.cssRules.length);const rule=sheet.sheet.cssRules[i];for(const [k,v] of Object.entries(r.style||{}))if(pseudoProps.includes(k))rule.style[k]=v}catch{}}}
-function selectPseudo(el,pseudo){select(el);inspector.replaceChildren();const h=document.createElement('h3');h.textContent=pseudo+' · '+el.tagName.toLowerCase();inspector.append(h);const computed=frame.contentWindow.getComputedStyle(el,pseudo);const path=key(el)+pseudo;for(const prop of pseudoProps){const l=document.createElement('label');l.textContent=prop;const input=document.createElement('input');input.value=computed[prop]||'';input.onchange=()=>{const r=(design[page||'home']??={})[path]??={};(r.style??={})[prop]=input.value;pseudoRules();mark()};l.append(input);inspector.append(l)}const reset=document.createElement('button');reset.textContent='Reset decoration';reset.onclick=()=>{delete (design[page||'home']||{})[path];pseudoRules();mark();selectPseudo(el,pseudo)};inspector.append(reset);const del=document.createElement('button');del.textContent='Delete element';del.onclick=removeElement;inspector.append(del)}
-function apply(){for(const el of doc.querySelectorAll(selector)){if(el.closest('[data-design-id]')||el.dataset.designOriginal)continue;const path=key(el);let hash=2166136261;for(const c of path)hash=Math.imul(hash^c.charCodeAt(0),16777619);el.dataset.designOriginal='o'+(hash>>>0).toString(16)}const changes=design[page||'home']||{};for(const item of Object.values(changes.__elements||{})){if(doc.querySelector('[data-design-id='+item.id+']'))continue;let parent;try{parent=doc.querySelector(item.parent)}catch{}if(!parent)continue;const el=createElement(item);parent.append(el)}for(const [path,m] of Object.entries(changes.__moves||{})){try{const el=doc.querySelector(path),parent=doc.querySelector(m.parent),before=m.before?doc.querySelector(m.before):null;if(el&&parent&&!el.contains(parent)&&el!==parent&&(el.parentElement!==parent||el.nextElementSibling!==before))parent.insertBefore(el,before?.parentElement===parent?before:null)}catch{}}pseudoRules();for(const [path,r] of Object.entries(design[page||'home']||{})){if(path.startsWith('__'))continue;let el;try{el=doc.querySelector(path)}catch{continue}if(!el)continue;if(r.deleted){el.style.setProperty('display','none','important');el.setAttribute('data-design-deleted','1');continue}if(typeof r.text==='string'&&!el.children.length)el.textContent=r.text;for(const [k,v] of Object.entries(r.style||{}))if(properties.includes(k))el.style[k]=v;if(r.src&&['IMG','VIDEO'].includes(el.tagName)&&media.some(m=>m.url===r.src)){if(el.getAttribute('src')!==r.src){el.src=r.src;if(el.tagName==='VIDEO')el.load()}}}}
-const types={Section:'section',Frame:'div',Text:'p',Heading:'h2',Image:'img',Video:'video',Button:'a',Rectangle:'div',Divider:'hr',Grid:'div',Stack:'div',SVG:'svg','Project grid':'div'};
-function restoreTree(tree){const el=tree.ns==='http://www.w3.org/2000/svg'?doc.createElementNS(tree.ns,tree.tag):doc.createElement(tree.tag);for(const [k,v] of Object.entries(tree.attrs||{})){if(/^(class|style|alt|title|width|height|viewBox|fill|stroke|d|x|y|cx|cy|r|controls|loop|muted|poster|src|href)$/i.test(k)&&(!/^(src|href|poster)$/i.test(k)||/^(\/(?!\/)|#)/.test(v)))el.setAttribute(k,v)}if(tree.id)el.dataset.designId=tree.id;for(const child of tree.children||[])el.append(typeof child==='string'?doc.createTextNode(child):restoreTree(child));return el}
-function snapshotTree(el){return {tag:el.localName,ns:el.namespaceURI,id:'d'+crypto.randomUUID().replaceAll('-',''),attrs:Object.fromEntries([...el.attributes].filter(a=>!a.name.startsWith('data-design')).map(a=>[a.name,a.name==='class'?a.value.replace(/\bdesign-selected\b/g,''):a.value])),children:[...el.childNodes].filter(n=>n.nodeType===3||n.nodeType===1&&!n.matches('script,style,iframe,object,embed,[data-design-deleted]')).map(n=>n.nodeType===3?n.textContent:snapshotTree(n))}}
-function createElement(item){if(item.tree)return restoreTree(item.tree);const el=item.type==='SVG'?doc.createElementNS('http://www.w3.org/2000/svg','svg'):doc.createElement(types[item.type]||'div');el.setAttribute('data-design-id',item.id);if(item.type==='Project grid'){el.className='grid';el.dataset.projectGrid='1';for(const p of projects.filter(p=>p.visible!==false&&(!item.category||p.groups?.includes(item.category)))){const a=doc.createElement('a');a.className='card';a.href='/admin/preview/?project='+encodeURIComponent(p.id);const img=doc.createElement('img');img.src='/assets/'+p.cover;img.style.width='100%';img.alt=p.title;const title=doc.createElement('h3');title.textContent=p.title;a.append(img,title);el.append(a)}}else if(item.type==='SVG'){el.setAttribute('viewBox','0 0 100 100');const rect=doc.createElementNS('http://www.w3.org/2000/svg','rect');rect.setAttribute('width','100');rect.setAttribute('height','100');rect.setAttribute('fill','currentColor');el.append(rect);el.style.width='100px'}else if(item.type==='Image'){el.src='/assets/c744e.webp';el.alt='New image';el.style.width='200px'}else if(item.type==='Video'){el.controls=true;el.style.width='100%'}else if(item.type==='Button'){el.textContent='Button';el.href='#contact';el.className='button'}else if(['Text','Heading'].includes(item.type)){el.textContent=item.type==='Text'?'New text':'New heading'}else if(item.type==='Rectangle'){Object.assign(el.style,{width:'160px',height:'100px',backgroundColor:'#d3ccc2'})}else if(item.type==='Grid'){Object.assign(el.style,{display:'grid',gridTemplateColumns:'repeat(2, 1fr)',gap:'24px',minHeight:'60px'})}else if(item.type==='Stack'){Object.assign(el.style,{display:'flex',flexDirection:'column',gap:'16px',minHeight:'60px'})}else if(['Section','Frame'].includes(item.type)){Object.assign(el.style,{padding:'24px',minHeight:'60px'})}return el}
-function addElement(type,target=selected){if(!doc||!types[type])return;let parent=target||doc.querySelector('main');if(!parent)return;if(!/^(MAIN|DIV|SECTION|ARTICLE|HEADER|FOOTER|ASIDE)$/.test(parent.tagName))parent=parent.parentElement;if(!parent)return;const id='d'+crypto.randomUUID().replaceAll('-','');const item={id,type,parent:key(parent)};((design[page||'home']??={}).__elements??={})[id]=item;const el=createElement(item);parent.append(el);mark();build();select(el);el.scrollIntoView({block:'center'})}
-function removeElement(){if(!selected||selected===doc.querySelector('main'))return;if(!confirm('Remove this element from the draft?'))return;record(selected).deleted=true;selected.style.setProperty('display','none','important');selected.setAttribute('data-design-deleted','1');selected=null;mark();build();inspector.innerHTML='<h3>Design</h3><p>Select an element.</p>'}
-let history=[],future=[],baseline=null,saveTimer=null,saving=false,ready=false;
-function syncHistory(){if($('#undo'))$('#undo').disabled=!history.length;if($('#redo'))$('#redo').disabled=!future.length}
-function mark(){const next=JSON.stringify(design);if(baseline!==null&&next!==baseline){history.push(baseline);if(history.length>50)history.shift();future=[]}baseline=next;dirty=true;status.textContent='Unsaved changes';syncHistory();scheduleSave()}
-function scheduleSave(){clearTimeout(saveTimer);if(ready)saveTimer=setTimeout(()=>saveDraft(),5000)}
-function restoreHistory(direction){const from=direction==='undo'?history:future,to=direction==='undo'?future:history;if(!from.length)return;to.push(JSON.stringify(design));design=JSON.parse(from.pop());baseline=JSON.stringify(design);dirty=true;syncHistory();scheduleSave();frame.contentWindow.location.reload()}
+'use strict';
+const $ = (s) => document.querySelector(s),
+  frame = $('#canvas'),
+  layers = $('#layers'),
+  inspector = $('#inspector'),
+  status = $('#status');
+const runtime = PortfolioDesign,
+  { properties, types, selector, key } = runtime;
+const params = new URLSearchParams(location.search);
+const container = 'main,div,section,article,header,footer,aside,nav,figure';
+const csrfToken = $('meta[name=csrf-token]').content;
+let media = [],
+  projects = [],
+  homepage = null,
+  design = {},
+  version = '',
+  page = params.get('project') || '',
+  selected = null,
+  doc = null,
+  entries = [],
+  preview = false,
+  observer = null;
+let dirty = false,
+  baseline = '',
+  saveTimer,
+  saving = null,
+  ready = false,
+  dragKey = '',
+  scope = 'style';
+const undoStack = [],
+  future = [],
+  expandedByPage = new Map();
 
-function select(el){selected?.classList.remove('design-selected');selected=el;if(!el)return;el.classList.add('design-selected');for(const b of layers.children){const active=b.dataset.key===key(el);b.classList.toggle('active',active);if(active){b.hidden=false;for(const ancestor of layers.children){const node=doc.querySelector(ancestor.dataset.key);if(node&&node.contains(el)){ancestor.hidden=false;const toggle=ancestor.querySelector('span');if(toggle)toggle.textContent='▾ ';}}}}showInspector();const parent=el.parentElement?.closest(selector);if(parent){const b=document.createElement('button');b.textContent='↑ Select parent';b.onclick=()=>select(parent);inspector.prepend(b)}window.dispatchEvent(new Event('design-selection'))}
-function showInspector(){inspector.replaceChildren();const h=document.createElement('h3');h.textContent='Design · '+selected.tagName.toLowerCase();inspector.append(h);const el=selected;
-function field(label,value,change,multi=false){const l=document.createElement('label');l.textContent=label;const input=document.createElement(multi?'textarea':'input');input.value=value||'';input.addEventListener('change',()=>{change(input.value);mark()});l.append(input);inspector.append(l)}
-if(!el.children.length&&el.tagName!=='IMG')field('Text',el.textContent,v=>{record(el).text=v;el.textContent=v},true);
-if(['IMG','VIDEO'].includes(el.tagName)){const pick=document.createElement('button');pick.textContent='Choose from media library';pick.onclick=()=>pickMedia(el);inspector.append(pick)}
-if(el.tagName==='IMG')field('Image asset path',new URL(el.src,location.href).pathname,v=>{if(/^\/assets\/[a-zA-Z0-9_./-]+$/.test(v)){record(el).src=v;el.src=v}});
-if(el.dataset.projectGrid){const item=design[page||'home']?.__elements?.[el.dataset.designId];if(item){const label=document.createElement('label');label.textContent='Project category';const dropdown=document.createElement('select');for(const group of ['',...new Set(projects.flatMap(p=>p.groups||[]))]){const opt=document.createElement('option');opt.value=group;opt.textContent=group||'All projects';dropdown.append(opt)}dropdown.value=item.category||'';dropdown.onchange=()=>{item.category=dropdown.value;const fresh=createElement(item);el.replaceChildren(...fresh.childNodes);mark();build();select(el)};label.append(dropdown);inspector.append(label)}}
-const computed=frame.contentWindow.getComputedStyle(el);const isImage=el.tagName==='IMG',isText=/^(H[1-6]|P|A)$/.test(el.tagName);const basic=isImage?['width','height','borderRadius','objectFit']:isText?['fontSize','fontWeight','color','textAlign']:['padding','gap','backgroundColor','borderRadius'];const advanced=document.createElement('details');advanced.innerHTML='<summary>Advanced styling</summary>';for(const p of properties)field(p.replace(/[A-Z]/g,m=>' '+m.toLowerCase()),el.style[p]||computed[p],v=>{el.style[p]=v;(record(el).style??={})[p]=el.style[p]});
-for(const label of [...inspector.querySelectorAll('label')]){const name=label.textContent.trim().toLowerCase();if(properties.some(p=>p.replace(/[A-Z]/g,m=>' '+m.toLowerCase())===name&&!basic.includes(p)))advanced.append(label)}inspector.append(advanced);
-const reset=document.createElement('button');reset.textContent='Reset element';reset.onclick=()=>{delete design[page||'home'][key(el)];mark();frame.contentWindow.location.reload()};inspector.append(reset);const duplicate=document.createElement('button');duplicate.textContent='Duplicate';duplicate.onclick=()=>duplicateElement(el);inspector.append(duplicate)}
-const expandedByPage=new Map();
-function build(){if(!doc.querySelector('main')?.children.length)return;apply();entries=[...doc.querySelectorAll(selector)].filter(el=>!el.closest('.cms-preview-toolbar,script,style,template,noscript,[data-design-deleted],[data-canvas-tool]'));const expanded=expandedByPage.get(page)||new Set();expandedByPage.set(page,expanded);layers.replaceChildren();for(const el of entries){const b=document.createElement('button');b.dataset.key=key(el);b.draggable=el!==doc.querySelector('main');b.ondragstart=e=>{dragKey=key(el);e.dataTransfer.setData('text/plain',dragKey)};b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();moveElement(dragKey,el,e.shiftKey)};const depth=entries.filter(x=>x!==el&&x.contains(el)).length;b.style.paddingLeft=(7+depth*10)+'px';b.textContent=el.tagName==='IMG'?(el.alt||'Image'):el.matches('section,header,footer,article,.grid,.fig-gallery')?(el.querySelector('h1,h2')?.textContent||el.className||el.tagName).trim().slice(0,40):el.textContent.trim().replace(/\s+/g,' ').slice(0,40)||el.tagName;b.onclick=()=>{select(el);el.scrollIntoView({block:'center',behavior:'smooth'})};layers.append(b)}for(const b of [...layers.children]){const el=doc.querySelector(b.dataset.key);const parent=entries.filter(x=>x!==el&&x.contains(el)).at(-1);if(parent){const pb=[...layers.children].find(x=>x.dataset.key===key(parent));if(pb){b.hidden=true;pb.dataset.branch='1';if(!pb.querySelector('span')){const toggle=document.createElement('span');toggle.textContent='▸ ';toggle.onclick=e=>{e.stopPropagation();const open=toggle.textContent==='▾ ';toggle.textContent=open?'▸ ':'▾ ';if(open)expanded.delete(key(parent));else expanded.add(key(parent));for(const child of [...layers.children]){const node=doc.querySelector(child.dataset.key);if(node!==parent&&parent.contains(node)){const direct=entries.filter(x=>x!==node&&x.contains(node)).at(-1)===parent;if(open||direct)child.hidden=open;if(open&&child.querySelector('span'))child.querySelector('span').textContent='▸ '}}};pb.prepend(toggle)}}}}for(const b of layers.children){const el=doc.querySelector(b.dataset.key);const ancestors=entries.filter(x=>x!==el&&x.contains(el));b.hidden=ancestors.some(x=>!expanded.has(key(x)));const t=b.querySelector('span');if(t)t.textContent=expanded.has(b.dataset.key)?'▾ ':'▸ '}}
-const buildElements=build;
-build=function(){buildElements();for(const el of entries){for(const pseudo of ['::before','::after','::marker']){const c=frame.contentWindow.getComputedStyle(el,pseudo);if(c.content==='none'||c.content==='normal'&&!(pseudo==='::marker'&&el.tagName==='LI'))continue;const parent=[...layers.children].find(b=>b.dataset.key===key(el));if(!parent)continue;const b=document.createElement('button');b.textContent=pseudo+' · decoration';b.style.paddingLeft=(parseInt(parent.style.paddingLeft||'7')+12)+'px';b.dataset.key=key(el);b.onclick=()=>{selectPseudo(el,pseudo);b.classList.add('active')};parent.after(b)}}};
-frame.addEventListener('load',()=>{observer?.disconnect();doc=frame.contentDocument;selected=null;const style=doc.createElement('style');style.textContent='.cms-preview-toolbar{display:none!important}.design-selected{outline:2px solid #3478f6!important;outline-offset:2px}';doc.head.append(style);doc.addEventListener('click',e=>{if(preview||e.shiftKey||e.target.closest?.('[data-canvas-tool]'))return;let el=e.target.closest(selector);if(e.altKey&&el){el=(selected&&selected.contains(el)?selected:el).parentElement?.closest(selector)||el}if(el){e.preventDefault();e.stopImmediatePropagation();select(el)}},true);doc.addEventListener('dblclick',e=>{if(preview)return;const el=e.target.closest('h1,h2,h3,p');if(el&&!el.children.length){el.contentEditable='true';el.focus();el.addEventListener('blur',()=>{el.contentEditable='false';record(el).text=el.textContent;mark()},{once:true})}},true);const main=doc.querySelector('main');if(main){observer=new MutationObserver(()=>{if(main.children.length){const next=[...doc.querySelectorAll(selector)].filter(el=>!el.closest('.cms-preview-toolbar,script,style,template,noscript,[data-design-deleted],[data-canvas-tool]'));if(next.length!==entries.length||next.some((el,i)=>el!==entries[i]))build()}});entries=[];observer.observe(main,{childList:true,subtree:true});build()}});
-if([...$('#page').options].some(o=>o.value===page)){ $('#page').value=page; if(page)frame.src='/admin/preview/?project='+encodeURIComponent(page); }else{page='';}
-$('#page').onchange=e=>{page=e.target.value;frame.src='/admin/preview/'+(page?'?project='+encodeURIComponent(page):'')};
-for(const b of document.querySelectorAll('[data-width]'))b.onclick=()=>{$('#viewport').style.width=b.dataset.width+'px'};
-$('#preview').onclick=()=>{preview=!preview;selected?.classList.remove('design-selected');$('#preview').textContent=preview?'Edit':'Preview'};
-async function saveDraft(){if(!ready||saving||!dirty)return;saving=true;clearTimeout(saveTimer);const snapshot=JSON.stringify(design);status.textContent='Saving draft…';try{const response=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':$('meta[name=csrf-token]').content},body:JSON.stringify({design:JSON.parse(snapshot),version})});const r=await response.json();if(!response.ok||r.error)throw Error(r.error||'Save failed');version=r.version;dirty=JSON.stringify(design)!==snapshot;status.textContent=dirty?'Unsaved changes':'Draft saved';if(dirty)scheduleSave()}catch(e){status.textContent='Draft not saved: '+e.message}finally{saving=false}}
-$('#save').onclick=saveDraft;
-$('#undo').onclick=()=>restoreHistory('undo');
-$('#redo').onclick=()=>restoreHistory('redo');
-function historyKeys(e){if(e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;if(!(e.ctrlKey||e.metaKey))return;if(e.key.toLowerCase()==='z'||e.key.toLowerCase()==='y'){e.preventDefault();restoreHistory(e.shiftKey||e.key.toLowerCase()==='y'?'redo':'undo')}else if(e.key.toLowerCase()==='s'){e.preventDefault();saveDraft()}}
-document.addEventListener('keydown',historyKeys);frame.addEventListener('load',()=>frame.contentDocument.addEventListener('keydown',historyKeys));
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
-fetch('api.php').then(r=>r.json()).then(r=>{if(r.error)throw Error(r.error);design=r.design;version=r.version;media=r.media||[];projects=r.projects||[];baseline=JSON.stringify(design);ready=true;syncHistory();if(doc)build()}).catch(e=>status.textContent=e.message);
+function changes() {
+  return (design[page || 'home'] ??= {});
+}
+function shared(el) {
+  return (
+    !el.closest('[data-design-id]') && !!el.closest('body > header,footer.contact') && !changes().__legacy
+  );
+}
+function records(el) {
+  return shared(el) ? (design.__shared ??= {}) : changes();
+}
+function record(el) {
+  return (records(el)[key(el)] ??= {});
+}
+function createElement(item) {
+  return runtime.createElement(doc, item, projects, true);
+}
+function restoreTree(tree) {
+  return runtime.restoreTree(doc, tree, true);
+}
+function applyLayout(el, values) {
+  Object.assign((record(el)[scope] ??= {}), values);
+  if (scope === 'style') Object.assign(el.style, values);
+  else updateRules();
+}
+// The site uses an oversized, offset image inside a clipped frame. Its DOM
+// rect can extend well outside the visible artwork. Move/resize the frame.
+function imageFrame(el) {
+  if (el.matches('img,video')) return el.closest('.cover,.portrait,.fig-media') || el;
+  return el;
+}
+function frameMedia(box) {
+  if (box.matches('img,video')) return [box];
+  if (box.matches('.cover,.portrait,.fig-media')) return [...box.querySelectorAll('img,video')];
+  return [];
+}
+function imageFit(el, fit) {
+  const box = imageFrame(el);
+  for (const media of frameMedia(box)) {
+    // Clear the original Figma offsets, including the poster on video players.
+    const reset =
+      box === media
+        ? {}
+        : {
+            position: 'absolute',
+            width: '100%',
+            height: '100%',
+            left: '0px',
+            top: '0px',
+            right: 'auto',
+            bottom: 'auto',
+            maxWidth: 'none',
+            maxHeight: 'none',
+          };
+    const edits = records(media)[key(media)];
+    const focus = edits?.[scope]?.objectPosition ?? edits?.style?.objectPosition ?? '50% 50%';
+    applyLayout(media, { ...reset, objectFit: fit, objectPosition: focus });
+  }
+}
+function resizeFit(box) {
+  const [image] = frameMedia(box);
+  if (!image) return;
+  const item = records(image)[key(image)];
+  imageFit(image, item?.[scope]?.objectFit || item?.style?.objectFit || 'fill');
+}
+function fitOptions(el) {
+  const box = imageFrame(el),
+    [image] = frameMedia(box);
+  if (!image) return;
+  const group = records(image)[key(image)];
+  const picker = document.createElement('select');
+  picker.setAttribute('aria-label', 'Image sizing');
+  for (const [id, title] of [
+    ['', 'Original layout'],
+    ['fill', 'Stretch to edges'],
+    ['contain', 'Fit entire image'],
+    ['cover', 'Fill and crop'],
+  ])
+    picker.add(new Option(title, id));
+  picker.value = group?.[scope]?.objectFit || group?.style?.objectFit || '';
+  picker.onchange = () => {
+    if (!picker.value) {
+      for (const target of new Set([box, ...frameMedia(box)])) {
+        const styles = records(target)[key(target)]?.[scope];
+        if (styles)
+          for (const prop of [
+            'width',
+            'height',
+            'position',
+            'left',
+            'top',
+            'right',
+            'bottom',
+            'maxWidth',
+            'maxHeight',
+            'aspectRatio',
+            'objectFit',
+            'objectPosition',
+            'boxSizing',
+            'flex',
+          ])
+            delete styles[prop];
+      }
+      mark();
+      openPage(page, true);
+      return;
+    }
+    imageFit(el, picker.value);
+    mark();
+    select(el);
+  };
+  inspector.append(picker);
+  imageTools(el, box, image, picker);
+  const natural = button('Use original proportions', () => {
+    const w = image.naturalWidth || image.videoWidth,
+      h = image.naturalHeight || image.videoHeight;
+    if (!w || !h) {
+      status.textContent = 'Load the image first';
+      return;
+    }
+    imageFit(el, 'fill');
+    applyLayout(box, { height: 'auto', aspectRatio: w + ' / ' + h });
+    mark();
+    select(el);
+  });
+  natural.title = 'Set the frame to the source aspect ratio without cropping';
+  note('Drag a corner to resize the full image. Hold Shift to keep proportions.');
+}
 
-const add=$('#add-element');add.onchange=()=>{if(add.value)addElement(add.value);add.value=''};
+function updateRules() {
+  runtime.rules(doc, { ...design.__shared, ...changes() });
+}
+function canvasContent() {
+  return structuredClone({ projects, homepage });
+}
+function uid() {
+  return 'd' + crypto.randomUUID().replaceAll('-', '');
+}
+function button(label, fn, where = inspector) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  b.onclick = fn;
+  where.append(b);
+  return b;
+}
+function note(message, where = inspector) {
+  const p = document.createElement('p');
+  p.textContent = message;
+  where.append(p);
+  return p;
+}
+async function request(path, data) {
+  const response = await fetch(
+    path,
+    data
+      ? {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+          body: JSON.stringify(data),
+        }
+      : {},
+  );
+  if (response.redirected) throw Error('Sign in again in another tab, then retry.');
+  const result = await response.json();
+  if (!response.ok || result.error) throw Error(result.error || 'Request failed.');
+  return result;
+}
+// PHP decodes empty JSON objects as lists. Rehydrate only dictionary fields.
+function normalize(raw) {
+  const pages = { ...raw };
+  for (const [name, value] of Object.entries(pages)) {
+    const records = (pages[name] = { ...value });
+    for (const [path, r] of Object.entries(records)) {
+      if (path === '__legacy') continue;
+      records[path] = { ...r };
+      for (const mode of ['style', 'tablet', 'mobile']) if (Array.isArray(r[mode])) records[path][mode] = {};
+    }
+  }
+  return pages;
+}
+function snapshot() {
+  return JSON.stringify({ design, projects });
+}
+function syncHistory() {
+  $('#undo').disabled = !undoStack.length || preview;
+  $('#redo').disabled = !future.length || preview;
+}
+function mark() {
+  const next = snapshot();
+  if (next === baseline) return;
+  if (baseline) undoStack.push(baseline);
+  if (undoStack.length > 50) undoStack.shift();
+  future.length = 0;
+  baseline = next;
+  changed();
+}
+function changed() {
+  dirty = true;
+  status.textContent = 'Unsaved changes';
+  syncHistory();
+  clearTimeout(saveTimer);
+  if (ready) saveTimer = setTimeout(saveDraft, 5000);
+  window.dispatchEvent(new Event('design-changed'));
+}
+function restoreHistory(direction) {
+  if (preview) return;
+  const from = direction === 'undo' ? undoStack : future,
+    to = direction === 'undo' ? future : undoStack;
+  if (!from.length) return;
+  to.push(baseline);
+  baseline = from.pop();
+  ({ design, projects } = JSON.parse(baseline));
+  changed();
+  openPage(page, true);
+}
+async function saveDraft() {
+  if (!ready) return false;
+  if (saving) {
+    if (!(await saving)) return false;
+    return saveDraft();
+  }
+  if (!dirty) {
+    status.textContent = 'Draft saved';
+    return true;
+  }
+  clearTimeout(saveTimer);
+  const saved = baseline;
+  status.textContent = 'Saving draft…';
+  saving = (async () => {
+    try {
+      const r = await request('api.php', { ...JSON.parse(saved), version });
+      version = r.version;
+      dirty = baseline !== saved;
+      status.textContent = dirty ? 'Unsaved changes' : 'Draft saved';
+      if (dirty) changed();
+      return true;
+    } catch (e) {
+      status.textContent = 'Not saved · ' + e.message;
+      return false;
+    } finally {
+      saving = null;
+    }
+  })();
+  return saving;
+}
+$('#save').onclick = saveDraft;
+$('#review').onclick = async () => {
+  if ((await saveDraft()) && !dirty) location.href = '/admin/projects.php?review=1';
+};
+$('#undo').onclick = () => restoreHistory('undo');
+$('#redo').onclick = () => restoreHistory('redo');
+window.addEventListener('beforeunload', (e) => {
+  if (dirty) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+function shortcuts(e) {
+  if (e.target.closest?.('input,textarea,select,[contenteditable]') || document.querySelector('dialog[open]'))
+    return;
+  const k = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey) {
+    if (k === 'z' || k === 'y') {
+      e.preventDefault();
+      restoreHistory(e.shiftKey || k === 'y' ? 'redo' : 'undo');
+    }
+    if (k === 's') {
+      e.preventDefault();
+      saveDraft();
+    }
+    if (k === 'd' && selected && !preview) {
+      e.preventDefault();
+      duplicateElement(selected);
+    }
+  } else if ((k === 'delete' || k === 'backspace') && selected && !preview) {
+    e.preventDefault();
+    removeElement();
+  } else if (k === 'escape') {
+    if (preview) togglePreview();
+    else select(null);
+  }
+}
+document.addEventListener('keydown', shortcuts);
 
-$('#remove-element').onclick=removeElement;
-function deleteKey(e){if(e.key!=='Delete'&&e.key!=='Backspace')return;if(e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;if(selected&&!preview){e.preventDefault();removeElement()}}
-document.addEventListener('keydown',deleteKey);
-frame.addEventListener('load',()=>frame.contentDocument.addEventListener('keydown',deleteKey));
-
-let dragKey='';
-function moveElement(path,target,inside=false){const el=doc.querySelector(path);if(!el||!target||el===target||el.contains(target)||el===doc.querySelector('main'))return;const parent=inside||target===doc.querySelector('main')?target:target.parentElement;if(!parent||! /^(MAIN|DIV|SECTION|ARTICLE|HEADER|FOOTER|ASIDE|NAV|UL|OL)$/.test(parent.tagName))return;const before=parent===target?null:target;((design[page||'home']??={}).__moves??={})[path]={parent:key(parent),before:before?key(before):null};parent.insertBefore(el,before);mark();build();select(el)}
-frame.addEventListener('load',()=>{const d=frame.contentDocument;d.addEventListener('dragover',e=>{if(dragKey)e.preventDefault()});d.addEventListener('drop',e=>{if(!dragKey)return;e.preventDefault();const target=e.target.closest(selector);if(target)moveElement(dragKey,target,e.shiftKey);dragKey=''});});
-function duplicateElement(el){if(!el.parentElement||el===doc.querySelector('main'))return;const tree=snapshotTree(el),item={id:tree.id,type:'Frame',parent:key(el.parentElement),tree};((design[page||'home']??={}).__elements??={})[item.id]=item;const copy=restoreTree(tree);el.after(copy);((design[page||'home']??={}).__moves??={})[key(copy)]={parent:key(el.parentElement),before:copy.nextElementSibling?key(copy.nextElementSibling):null};mark();build();select(copy)}
-function pickMedia(el){const dialog=document.createElement('dialog');dialog.className='media-picker';const search=document.createElement('input');search.placeholder='Search media';const close=document.createElement('button');close.textContent='Close';close.onclick=()=>dialog.close();const grid=document.createElement('div');grid.className='media-picker-grid';dialog.append(search,close,grid);function render(){grid.replaceChildren();for(const m of media.filter(m=>m.type===(el.tagName==='IMG'?'image':'video')&&String(m.name).toLowerCase().includes(search.value.toLowerCase()))){const b=document.createElement('button');if(m.type==='image'){const img=document.createElement('img');img.src=m.url;img.loading='lazy';b.append(img)}const label=document.createElement('span');label.textContent=m.name;b.append(label);b.onclick=()=>{record(el).src=m.url;el.src=m.url;if(el.tagName==='VIDEO')el.load();mark();dialog.close();showInspector()};grid.append(b)}}search.oninput=render;dialog.onclose=()=>dialog.remove();document.body.append(dialog);render();dialog.showModal()}
-
-// Alt-drag moves an element freely relative to its normal layout position.
-frame.addEventListener('load',()=>{const d=frame.contentDocument;let gesture=null;d.addEventListener('pointerdown',e=>{if(preview||!e.altKey||e.button!==0||e.target.closest?.('[data-canvas-tool]'))return;const el=e.target.closest(selector);if(!el||el===d.querySelector('main'))return;e.preventDefault();e.stopImmediatePropagation();select(el);const c=frame.contentWindow.getComputedStyle(el);gesture={el,x:e.clientX,y:e.clientY,left:parseFloat(c.left)||0,top:parseFloat(c.top)||0,position:c.position==='static'?'relative':c.position};el.setPointerCapture?.(e.pointerId)},true);d.addEventListener('pointermove',e=>{if(!gesture)return;const g=gesture;Object.assign(g.el.style,{position:g.position,left:g.left+e.clientX-g.x+'px',top:g.top+e.clientY-g.y+'px'});e.preventDefault()},true);function finish(){if(!gesture)return;const el=gesture.el;Object.assign(record(el).style??={},{position:el.style.position,left:el.style.left,top:el.style.top});gesture=null;mark();showInspector()}d.addEventListener('pointerup',finish,true);d.addEventListener('pointercancel',finish,true)});
-
-$('#layer-search').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();if(!q){build();return}for(const b of layers.children)b.hidden=!b.textContent.toLowerCase().includes(q)});
+function openPage(id, keepScroll = false) {
+  page = projects.some((p) => p.id === id) ? id : '';
+  const picker = $('#page');
+  picker.replaceChildren(new Option('Homepage', ''));
+  for (const p of projects) picker.add(new Option(p.title + (p.visible === false ? ' · Hidden' : ''), p.id));
+  picker.value = page;
+  $('#page-settings').hidden = !page;
+  const url = new URL(location.href);
+  url.search = page ? '?project=' + encodeURIComponent(page) : '';
+  window.history.replaceState(null, '', url);
+  observer?.disconnect();
+  const y = keepScroll && doc ? doc.defaultView.scrollY : 0;
+  select(null);
+  doc = null;
+  entries = [];
+  layers.replaceChildren();
+  frame.style.visibility = 'hidden';
+  frame.dataset.scroll = y;
+  frame.src = '/admin/preview/?canvas=1' + (page ? '&project=' + encodeURIComponent(page) : '');
+}
+$('#page').onchange = (e) => openPage(e.target.value);
+function togglePreview() {
+  preview = !preview;
+  document.body.classList.toggle('previewing', preview);
+  $('#preview').textContent = preview ? 'Edit' : 'Preview';
+  select(null);
+  syncHistory();
+}
+$('#preview').onclick = togglePreview;
+function canEdit(el) {
+  return (
+    !el.children.length && el.matches('h1,h2,h3,h4,h5,h6,p,a,span,strong,em,button,small,li,div:not(:empty)')
+  );
+}
+function canvasClick(e) {
+  const link = e.target.closest('a,[data-design-link]');
+  if (preview) {
+    if (!link) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const raw = link.dataset.designLink || link.getAttribute('href') || '';
+    const url = new URL(raw, doc.baseURI);
+    if (raw.startsWith('#')) doc.getElementById(raw.slice(1))?.scrollIntoView();
+    else if (
+      url.origin === location.origin &&
+      ['/', '/index.html', '/admin/preview/'].includes(url.pathname)
+    ) {
+      openPage(url.searchParams.get('project') || '');
+      if (url.hash)
+        frame.addEventListener('load', () => doc?.getElementById(url.hash.slice(1))?.scrollIntoView(), {
+          once: true,
+        });
+    } else if (['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol))
+      window.open(url.href, '_blank', 'noopener');
+    return;
+  }
+  if (e.shiftKey || e.target.closest('[data-canvas-tool],[contenteditable]')) return;
+  let el = e.target.closest(selector);
+  if (e.altKey && el) el = (selected?.contains(el) ? selected : el).parentElement?.closest(selector) || el;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  select(el);
+}
+function inlineEdit(e) {
+  const el = e.target.closest(selector);
+  if (preview || !el || !canEdit(el) || el.isContentEditable) return;
+  e.preventDefault();
+  const before = el.textContent;
+  el.contentEditable = 'plaintext-only';
+  el.focus();
+  const range = doc.createRange();
+  range.selectNodeContents(el);
+  doc.getSelection().removeAllRanges();
+  doc.getSelection().addRange(range);
+  const done = (ev) => {
+    if (ev.key === 'Escape') {
+      el.textContent = before;
+      el.blur();
+    }
+    if (ev.key === 'Enter' && !ev.shiftKey) {
+      ev.preventDefault();
+      el.blur();
+    }
+  };
+  el.addEventListener('keydown', done);
+  el.addEventListener(
+    'blur',
+    () => {
+      el.removeEventListener('keydown', done);
+      el.removeAttribute('contenteditable');
+      const value = el.innerText;
+      el.textContent = value;
+      if (before !== value) {
+        record(el).text = value;
+        mark();
+        build();
+        if (selected === el) select(el);
+      }
+    },
+    { once: true },
+  );
+}
+frame.addEventListener('load', () => {
+  observer?.disconnect();
+  doc = frame.contentDocument;
+  if (!doc?.querySelector('#main')) {
+    status.textContent = 'Canvas unavailable. Check your sign-in.';
+    return;
+  }
+  const style = doc.createElement('style');
+  style.textContent =
+    'html{overflow-anchor:none}.cms-preview-toolbar{display:none!important}body{padding-bottom:0!important}.design-selected:not(img,video,.cover,.portrait,.fig-media){outline:2px solid #3478f6!important;outline-offset:2px}[contenteditable]{cursor:text;user-select:text!important}';
+  doc.head.append(style);
+  doc.addEventListener('keydown', shortcuts);
+  doc.addEventListener('click', canvasClick, true);
+  doc.addEventListener('dblclick', inlineEdit, true);
+  doc.addEventListener('dragover', (e) => {
+    if (dragKey) e.preventDefault();
+  });
+  doc.addEventListener('drop', (e) => {
+    if (!dragKey) return;
+    e.preventDefault();
+    const target = e.target.closest(selector);
+    if (target) moveElement(dragKey, target, e.shiftKey);
+    dragKey = '';
+  });
+  const main = doc.querySelector('main');
+  observer = new MutationObserver(() => {
+    const next = elements();
+    if (next.length !== entries.length || next.some((el, i) => el !== entries[i])) build();
+  });
+  observer.observe(main, { childList: true, subtree: true });
+  build();
+  frame.style.visibility = 'visible';
+  frame.contentWindow.scrollTo({ top: Number(frame.dataset.scroll), behavior: 'instant' });
+});
+function elements() {
+  return [...doc.querySelectorAll(selector)].filter(
+    (el) => !el.closest('script,style,template,noscript,[data-design-deleted],[data-canvas-tool]'),
+  );
+}
+function expansion() {
+  if (!expandedByPage.has(page)) expandedByPage.set(page, new Set());
+  return expandedByPage.get(page);
+}
+function filterLayers() {
+  const search = $('#layer-search').value.trim().toLowerCase(),
+    expanded = expansion();
+  for (const b of layers.children) {
+    const el = b.layer;
+    let hidden = b.dataset.pseudo && !expanded.has(key(el));
+    for (let p = el.parentElement; !hidden && p?.matches(selector); p = p.parentElement)
+      hidden = !expanded.has(key(p));
+    b.hidden = search ? !b.textContent.toLowerCase().includes(search) : !!hidden;
+    const arrow = b.querySelector('span');
+    if (arrow) arrow.textContent = expanded.has(key(el)) ? '▾ ' : '▸ ';
+    b.classList.toggle('active', el === selected && !b.dataset.pseudo);
+  }
+}
+$('#layer-search').oninput = filterLayers;
+function build() {
+  if (!doc?.querySelector('#main')?.children.length) return;
+  runtime.apply(doc, design, page || 'home', projects, true);
+  entries = elements();
+  if (selected && !entries.includes(selected)) {
+    const replacement = runtime.lookup(doc, key(selected));
+    select(entries.includes(replacement) ? replacement : null);
+  }
+  const fragment = document.createDocumentFragment(),
+    expanded = expansion();
+  for (const el of entries) {
+    let depth = 0;
+    for (let p = el.parentElement; p?.matches(selector); p = p.parentElement) depth++;
+    const label =
+      el.dataset.layer ||
+      el.alt ||
+      el.getAttribute('aria-label') ||
+      (el.matches('section,header,footer,article,.grid,.fig-gallery')
+        ? el.querySelector('h1,h2')?.textContent || el.getAttribute('class')
+        : el.textContent.trim().replace(/\s+/g, ' ')) ||
+      el.localName;
+    const b = button(
+      label.slice(0, 80),
+      (event) => {
+        if (event.shiftKey) window.dispatchEvent(new CustomEvent('design-toggle-layer', { detail: el }));
+        else select(el);
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      },
+      fragment,
+    );
+    b.layer = el;
+    b.dataset.key = key(el);
+    b.style.paddingLeft = 7 + depth * 10 + 'px';
+    b.draggable = !el.matches('main,body>header');
+    b.ondragstart = (e) => {
+      dragKey = key(el);
+      e.dataTransfer.setData('text/plain', dragKey);
+    };
+    b.ondragend = () => (dragKey = '');
+    b.ondragover = (e) => e.preventDefault();
+    b.ondrop = (e) => {
+      e.preventDefault();
+      moveElement(dragKey, el, e.shiftKey);
+    };
+    let branch = !!el.children.length;
+    for (const pseudo of ['::before', '::after', '::marker']) {
+      if (pseudo === '::marker' && el.tagName !== 'LI') continue;
+      const c = frame.contentWindow.getComputedStyle(el, pseudo);
+      if (c.content === 'none' || (c.content === 'normal' && pseudo !== '::marker')) continue;
+      const decoration = button(
+        pseudo + ' · decoration',
+        () => {
+          select(el);
+          showInspector(pseudo);
+        },
+        fragment,
+      );
+      decoration.layer = el;
+      decoration.dataset.pseudo = pseudo;
+      decoration.style.paddingLeft = 17 + depth * 10 + 'px';
+      branch = true;
+    }
+    if (branch) {
+      const toggle = document.createElement('span');
+      toggle.onclick = (e) => {
+        e.stopPropagation();
+        if (expanded.has(key(el))) expanded.delete(key(el));
+        else expanded.add(key(el));
+        filterLayers();
+      };
+      b.prepend(toggle);
+    }
+  }
+  layers.replaceChildren(fragment);
+  filterLayers();
+}
+function select(el) {
+  selected?.classList.remove('design-selected');
+  selected = el;
+  inspector.replaceChildren();
+  if (el) {
+    el.classList.add('design-selected');
+    for (let p = el.parentElement; p?.matches(selector); p = p.parentElement) expansion().add(key(p));
+    showInspector();
+  } else {
+    const h = document.createElement('h3');
+    h.textContent = 'Edit on the canvas';
+    inspector.append(h);
+    note('Select a layer to edit. Double-click text to write directly on the page.');
+    note('Alt-drag to move. Shift-click to select multiple layers. Drop onto a layer with Shift to nest.');
+    note('Use arrow keys to nudge by 1 px, or Shift + arrow for 10 px. Press G to toggle layout guides.');
+    note('Navigation and contact edits apply across pages. Use Preview to try links and filters.');
+    if (design.__shared && Object.keys(design.__shared).length)
+      button('Reset shared edits', () => {
+        if (confirm('Restore the original navigation and footer across pages?')) {
+          delete design.__shared;
+          mark();
+          openPage(page, true);
+        }
+      });
+  }
+  filterLayers();
+  window.dispatchEvent(new Event('design-selection'));
+}
+function showInspector(pseudo = '') {
+  const el = selected;
+  if (!el) return;
+  inspector.replaceChildren();
+  const path = key(el) + pseudo,
+    group = records(el);
+  const get = () => (group[path] ??= {});
+  const h = document.createElement('h3');
+  h.textContent = (el.dataset.layer || el.localName) + pseudo + (shared(el) ? ' · All pages' : '');
+  inspector.append(h);
+  function field(label, value, change, multi = false, where = inspector) {
+    const l = document.createElement('label');
+    l.textContent = label;
+    const input = document.createElement(multi ? 'textarea' : 'input');
+    input.value = value ?? '';
+    if (multi) input.rows = 4;
+    input.oninput = () => input.setCustomValidity('');
+    input.onchange = () => {
+      try {
+        change(input.value);
+        mark();
+      } catch (e) {
+        input.setCustomValidity(e.message);
+        input.reportValidity();
+      }
+    };
+    l.append(input);
+    where.append(l);
+    return input;
+  }
+  const parent = el.parentElement.closest(selector);
+  if (parent) button('↑ Parent', () => select(parent));
+  const card = el.closest('.card');
+  if (card) {
+    const id = new URL(card.href, doc.baseURI).searchParams.get('project');
+    const p = projects.find((item) => item.id === id);
+    if (p) button('Edit project details', () => editProject(p));
+  }
+  if (!pseudo) {
+    if (canEdit(el))
+      field(
+        'Text',
+        el.textContent,
+        (v) => {
+          get().text = v;
+          el.textContent = v;
+          build();
+        },
+        true,
+      );
+    if (
+      el.tagName === 'A' ||
+      (el.dataset.designId &&
+        !el.closest('a,button') &&
+        !el.querySelector('a,button,video') &&
+        el.tagName !== 'VIDEO')
+    ) {
+      const url = (el.dataset.designLink || el.getAttribute('href') || '').replace(
+        /^\/admin\/preview\//,
+        'index.html',
+      );
+      field('Link destination', url, (v) => {
+        if ((v || el.tagName === 'A') && !runtime.safeLink(v))
+          throw Error('Use https://, mailto:, tel:, #section or a site path.');
+        if (v) get().href = v;
+        else delete get().href;
+        runtime.setLink(el, v, true);
+      });
+      if (el.tagName === 'A') {
+        const toggle = button(el.target === '_blank' ? 'Opens in new tab' : 'Opens in same tab', () => {
+          get().newTab = el.target !== '_blank';
+          el.target = get().newTab ? '_blank' : '_self';
+          toggle.textContent = get().newTab ? 'Opens in new tab' : 'Opens in same tab';
+          mark();
+        });
+      }
+    }
+    if (el.tagName === 'IMG')
+      field('Alternative text', el.alt, (v) => {
+        get().alt = v;
+        el.alt = v;
+        build();
+      });
+    if (['IMG', 'VIDEO'].includes(el.tagName)) {
+      button('Choose image or video', () =>
+        pickMedia(el.tagName === 'IMG' ? 'image' : 'video', (m) => {
+          get().src = m.url;
+          runtime.media(el, m.url, true);
+          const previous = scope;
+          scope = 'style';
+          resizeFit(imageFrame(el));
+          scope = previous;
+          if (el.alt?.startsWith('Replace artwork · ')) {
+            get().alt = el.alt = el.alt.slice('Replace artwork · '.length);
+            get().name = el.dataset.layer = el.alt;
+          }
+          mark();
+          build();
+          select(el);
+        }),
+      );
+    }
+    if (el.dataset.projectGrid) {
+      const item = changes().__elements?.[el.dataset.designId];
+      if (item) {
+        const dropdown = document.createElement('select');
+        for (const g of ['', ...new Set(projects.flatMap((p) => p.groups || []))])
+          dropdown.add(new Option(g || 'All projects', g));
+        dropdown.value = item.category || '';
+        dropdown.onchange = () => {
+          item.category = dropdown.value;
+          el.replaceChildren(...createElement(item).childNodes);
+          mark();
+          build();
+          select(el);
+        };
+        inspector.append(dropdown);
+      }
+    }
+  }
+  const modes = document.createElement('select');
+  modes.setAttribute('aria-label', 'Style applies to');
+  for (const [id, title] of [
+    ['style', 'Style · All screens'],
+    ['tablet', 'Tablet only · 701–1000 px'],
+    ['mobile', 'Mobile only · Up to 700 px'],
+  ])
+    modes.add(new Option(title, id));
+  modes.value = scope;
+  modes.onchange = () => {
+    scope = modes.value;
+    if (scope !== 'style') $('[data-width="' + (scope === 'mobile' ? 390 : 768) + '"]').click();
+    if (pseudo) showInspector(pseudo);
+    else select(el);
+  };
+  inspector.append(modes);
+  if (!pseudo) {
+    fitOptions(el);
+    styleTools(el);
+  }
+  const computed = frame.contentWindow.getComputedStyle(el, pseudo || null);
+  const basic = el.matches('img,video')
+    ? ['width', 'height', 'borderRadius', 'objectFit']
+    : canEdit(el)
+      ? ['fontSize', 'fontFamily', 'fontWeight', 'color', 'textAlign']
+      : ['padding', 'gap', 'backgroundColor', 'borderRadius'];
+  const advanced = document.createElement('details');
+  advanced.innerHTML = '<summary>Advanced styling</summary>';
+  for (const prop of pseudo ? [...properties, 'content'] : properties) {
+    const targetEl =
+      pseudo || ['objectFit', 'objectPosition', 'opacity', 'visibility'].includes(prop) ? el : imageFrame(el);
+    const targetKey = targetEl === el ? path : key(targetEl);
+    const targetGroup = records(targetEl);
+    const rendered = targetEl === el ? computed : frame.contentWindow.getComputedStyle(targetEl);
+    const value =
+      targetGroup[targetKey]?.[scope]?.[prop] ??
+      ((!pseudo && scope === 'style' && targetEl.style[prop]) || rendered[prop]);
+    const input = field(
+      prop.replace(/[A-Z]/g, (m) => ' ' + m.toLowerCase()),
+      value,
+      (v) => {
+        const check = document.createElement('div').style;
+        if (!runtime.safeStyle(prop, v, !!pseudo))
+          throw Error('Unsupported style. Choose images from the media library.');
+        check[prop] = v;
+        if (v && !check[prop]) throw Error('Use a valid CSS value, including units when needed.');
+        if (!pseudo && prop === 'objectFit' && v && frameMedia(imageFrame(el)).length) {
+          imageFit(el, v);
+          return;
+        }
+        if (!pseudo && ['width', 'height'].includes(prop)) resizeFit(targetEl);
+        const target = ((targetGroup[targetKey] ??= {})[scope] ??= {});
+        if (v) target[prop] = v;
+        else delete target[prop];
+        if (scope === 'style' && !pseudo) targetEl.style[prop] = v;
+        updateRules();
+      },
+      false,
+      basic.includes(prop) || prop === 'content' ? inspector : advanced,
+    );
+    input.dataset.property = prop;
+    if (prop === 'color' || prop === 'backgroundColor') {
+      const swatch = document.createElement('input');
+      swatch.type = 'color';
+      const rgb = rendered[prop].match(/\d+/g);
+      if (rgb)
+        swatch.value =
+          '#' +
+          rgb
+            .slice(0, 3)
+            .map((v) => Number(v).toString(16).padStart(2, '0'))
+            .join('');
+      swatch.setAttribute('aria-label', 'Pick ' + prop);
+      swatch.onchange = () => {
+        input.value = swatch.value;
+        input.onchange();
+      };
+      const row = document.createElement('div');
+      row.className = 'color-field';
+      input.after(row);
+      row.append(input, swatch);
+    }
+    const suggestions = {
+      textAlign: ['left', 'center', 'right', 'justify'],
+      objectFit: ['cover', 'contain', 'fill', 'none'],
+      fontFamily: ['Inter', 'Unbounded', 'Arial', 'Georgia', 'system-ui'],
+      fontWeight: ['300', '400', '500', '600', '700', '800', '900'],
+      display: ['block', 'inline', 'flex', 'grid', 'inline-flex', 'none'],
+      flexDirection: ['row', 'column', 'row-reverse', 'column-reverse'],
+    };
+    if (suggestions[prop]) {
+      const list = document.createElement('datalist');
+      list.id = 'choices-' + prop;
+      for (const option of suggestions[prop]) list.append(new Option(option, option));
+      input.setAttribute('list', list.id);
+      input.after(list);
+    }
+  }
+  inspector.append(advanced);
+  if (!pseudo)
+    field('Layer name', el.dataset.layer || '', (v) => {
+      el.dataset.layer = v;
+      get().name = v;
+      build();
+    });
+  button(scope !== 'style' ? 'Reset breakpoint' : pseudo ? 'Reset decoration' : 'Reset element', () => {
+    if (scope !== 'style') {
+      if (group[path]) delete group[path][scope];
+    } else delete group[path];
+    mark();
+    openPage(page, true);
+  });
+  if (!pseudo && !el.matches('main,body>header')) button('Duplicate', () => duplicateElement(el));
+}
+function addElement(type, target = selected) {
+  if (!doc || !types[type] || preview) return;
+  const parent = target?.closest(container) || doc.querySelector('main');
+  const id = uid(),
+    item = { id, type, parent: key(parent) };
+  (changes().__elements ??= {})[id] = item;
+  const el = createElement(item);
+  parent.append(el);
+  mark();
+  build();
+  select(el);
+  el.scrollIntoView({ block: 'center' });
+}
+for (const type of Object.keys(types)) $('#add-element').add(new Option(type, type));
+$('#add-element').onchange = (e) => {
+  addElement(e.target.value);
+  e.target.value = '';
+};
+function removeElement() {
+  if (!selected || selected.matches('main') || preview || !confirm('Remove this element from the draft?'))
+    return;
+  record(selected).deleted = true;
+  select(null);
+  mark();
+  build();
+}
+$('#remove-element').onclick = removeElement;
+$('#reset-page').onclick = () => {
+  if (!confirm('Remove design edits to this page? Project details and shared edits will stay.')) return;
+  delete design[page || 'home'];
+  mark();
+  openPage(page);
+};
+function moveElement(path, target, inside = false) {
+  const el = runtime.lookup(doc, path);
+  if (preview || !el || !target || el.contains(target) || el.matches('main,body>header')) return;
+  const parent = inside || target.matches('main') ? target : target.parentElement;
+  if (!parent?.matches(container)) return;
+  const before = parent === target ? null : target;
+  (changes().__moves ??= {})[path] = { parent: key(parent), before: before ? key(before) : null };
+  parent.insertBefore(el, before);
+  mark();
+  build();
+  select(el);
+}
+function snapshotTree(el) {
+  const attrs = {};
+  for (const attr of el.attributes) {
+    const { name, value } = attr;
+    if (name === 'href') attrs.href = value.replace(/^\/admin\/preview\//, 'index.html');
+    else if (['src', 'poster'].includes(name)) {
+      if (runtime.safeMedia(value, true)) attrs[name] = value;
+    } else if (name === 'class') attrs.class = value.replace(/\bdesign-selected\b/g, '');
+    else if (
+      /^(alt|title|width|height|viewBox|fill|stroke|d|x|y|cx|cy|r|controls|loop|muted|aria-label)$/.test(name)
+    )
+      attrs[name] = value;
+  }
+  const style = {};
+  for (const prop of properties)
+    if (el.style[prop] && runtime.safeStyle(prop, el.style[prop])) style[prop] = el.style[prop];
+  const children = [...el.childNodes]
+    .filter(
+      (n) =>
+        n.nodeType === 3 ||
+        (n.nodeType === 1 &&
+          !n.matches('script,style,iframe,object,embed,dialog,input,source,[data-design-deleted]')),
+    )
+    .map((n) => (n.nodeType === 3 ? n.textContent : snapshotTree(n)));
+  return {
+    tag: el.localName,
+    id: uid(),
+    name: el.dataset.layer,
+    attrs,
+    style,
+    children,
+    newTab: el.target === '_blank',
+  };
+}
+function duplicateElement(el) {
+  if (!el.parentElement || el.matches('main,body>header')) return;
+  const tree = snapshotTree(el),
+    item = { id: tree.id, type: 'Frame', parent: key(el.parentElement), tree };
+  ((design[page || 'home'] ??= {}).__elements ??= {})[item.id] = item;
+  const copy = restoreTree(tree);
+  el.after(copy);
+  ((design[page || 'home'] ??= {}).__moves ??= {})[key(copy)] = {
+    parent: key(el.parentElement),
+    before: copy.nextElementSibling ? key(copy.nextElementSibling) : null,
+  };
+  mark();
+  build();
+  select(copy);
+}
+frame.addEventListener('load', () => {
+  const d = frame.contentDocument;
+  let gesture = null;
+  d.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (preview || !e.altKey || e.button !== 0 || e.target.closest?.('[data-canvas-tool]')) return;
+      const el = e.target.closest(selector);
+      if (!el || el === d.querySelector('main')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      select(el);
+      const target = imageFrame(el),
+        c = frame.contentWindow.getComputedStyle(target);
+      gesture = {
+        el: target,
+        x: e.clientX,
+        y: e.clientY,
+        left: parseFloat(c.left) || 0,
+        top: parseFloat(c.top) || 0,
+        position: c.position === 'static' ? 'relative' : c.position,
+      };
+      el.setPointerCapture?.(e.pointerId);
+    },
+    true,
+  );
+  d.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!gesture) return;
+      const g = gesture;
+      applyLayout(g.el, {
+        position: g.position,
+        left: g.left + e.clientX - g.x + 'px',
+        top: g.top + e.clientY - g.y + 'px',
+      });
+      e.preventDefault();
+    },
+    true,
+  );
+  function finish() {
+    if (!gesture) return;
+    const el = gesture.el;
+    gesture = null;
+    mark();
+    select(selected);
+  }
+  d.addEventListener('pointerup', finish, true);
+  d.addEventListener('pointercancel', finish, true);
+});

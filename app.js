@@ -16,14 +16,21 @@ const originalProjects=[
  {id:'viriesg',title:'VIRIesg',type:'Motion graphics video',cover:'d8306.webp',crop:[143.2,123.94,-21.54,-11.88],groups:['Motion & video']},
  {id:'outside-the-box',title:"Can't think outside of the box?",type:'Posters',cover:'27d3d.webp',crop:[104.98,100.31,-4.99,-.05],groups:[]}
 ];
+const privateView=location.pathname.startsWith('/admin/preview/');
+const canvas=privateView && window.parent!==window && new URLSearchParams(location.search).has('canvas') && typeof parent.canvasContent==='function';
 let content;
-try {
+if(canvas) content=parent.canvasContent();
+else try {
  const response = await fetch('./portfolio-content.json', {cache:'no-cache'});
  if (!response.ok) throw new Error('Content unavailable');
  content = await response.json();
  if (!Array.isArray(content.projects)) throw new Error('Invalid content');
 } catch {
  content = {projects:originalProjects};
+}
+function applyDesign(page='home'){
+ if(canvas||!content.siteDesign)return;
+ PortfolioDesign.apply(document,content.siteDesign,page,projects,privateView);
 }
 const projects=content.projects.filter(p=>p.visible!==false);
 const byId=Object.fromEntries(projects.map(p=>[p.id,p]));
@@ -37,15 +44,15 @@ const filterOrders=Object.fromEntries(
 );
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cropStyle=c=>c?'--iw:'+c[0]+'%;--ih:'+c[1]+'%;--ix:'+c[2]+'%;--iy:'+c[3]+'%':'';
-const asset=file=>'assets/'+file;
+const asset=file=>privateView&&/^\/admin\/media-file\.php\?id=[a-f0-9]{32}$/.test(file)?file:'assets/'+file;
 const main=document.getElementById('main');
-const card=(p,showType=true)=>`<a class="card" draggable="false" href="?project=${encodeURIComponent(p.id)}"><div class="cover ${p.crop?'crop':''}" style="${cropStyle(p.crop)}"><img draggable="false" src="${asset(p.cover)}" alt="${escapeHTML(p.title)}" loading="lazy" decoding="async"></div><div class="meta"><h3 class="card-title">${escapeHTML(p.title)}</h3>${showType&&p.type?`<span class="category">${escapeHTML(p.type)}</span>`:''}</div></a>`;
-const section=(heading,items,large=false,filtered=false)=>`<section class="work-section"><h2>${escapeHTML(heading)}</h2><div class="grid ${large?'large':''} ${filtered?'filtered':''}">${items.map(p=>card(p)).join('')}</div></section>`;
-function footer(project=false){return `<footer class="contact ${project?'project-footer':''}" id="contact"><div class="contact-title"><h2>Let’s create something</h2></div><div class="contact-details"><a href="tel:+37060765775">+370 607 65775</a><a href="mailto:arturmironiuk27@gmail.com">arturmironiuk27@gmail.com</a></div><div class="bottom"><span>© 2026 Artur Mironiuk</span><a href="#top">Back to top ↑</a></div></footer>`;}
+const card=(p,showType=true)=>`<a class="card" data-studio-key="card-${escapeHTML(p.id)}" draggable="false" href="?project=${encodeURIComponent(p.id)}"><div class="cover ${p.crop?'crop':''}" style="${cropStyle(p.crop)}"><img draggable="false" src="${asset(p.cover)}" alt="${escapeHTML(p.title)}" loading="lazy" decoding="async"></div><div class="meta"><h3 class="card-title">${escapeHTML(p.title)}</h3>${showType&&p.type?`<span class="category">${escapeHTML(p.type)}</span>`:''}</div></a>`;
+const section=(heading,items,large=false,filtered=false)=>`<section class="work-section" data-studio-key="section-${escapeHTML(heading)}"><h2>${escapeHTML(heading)}</h2><div class="grid ${large?'large':''} ${filtered?'filtered':''}">${items.map(p=>card(p)).join('')}</div></section>`;
+function footer(project=false){return `<footer data-studio-key="contact" class="contact ${project?'project-footer':''}" id="contact"><div class="contact-title"><h2>Let’s create something</h2></div><div class="contact-details"><a href="tel:+37060765775">+370 607 65775</a><a href="mailto:arturmironiuk27@gmail.com">arturmironiuk27@gmail.com</a></div><div class="bottom"><span>© 2026 Artur Mironiuk</span><a href="#top">Back to top ↑</a></div></footer>`;}
 const homepage=content.homepage||{};
 const homeText=(key,fallback)=>escapeHTML(typeof homepage[key]==='string'?homepage[key]:fallback);
 const homeSections=[{id:'selected',title:'Selected work',columns:2},{id:'collections',title:'Collections',columns:3},{id:'more',title:'More work',columns:3}];
-function home(){main.innerHTML=`<section class="hero"><div class="hero-title-wrap"><h1>${homeText("title","Artur Mironiuk")}</h1></div><div class="hero-row"><p class="intro">${homeText("intro","Illustration, brand identity, social media and animation.")}</p><a class="button" href="#contact">Contact me →</a></div></section><section class="work" id="work"><div class="filters" role="group" aria-label="Filter projects">${filters.map(f=>`<button class="filter" type="button" data-filter="${escapeHTML(f)}" aria-pressed="false">${escapeHTML(f)}</button>`).join('')}</div><div id="work-results" class="work-results" aria-live="polite"></div></section><section class="about" id="about"><div class="portrait-wrap"><div class="portrait"><img draggable="false" src="assets/c744e.webp" alt="Artur Mironiuk outdoors" loading="lazy"></div></div><div class="about-content"><h2>${homeText("aboutTitle","Who am I?")}</h2><div class="tags"><span class="tag">Embracing averageness</span><span class="tag">Empath</span><span class="tag">Professional tone</span><span class="tag">Silly</span></div><div class="bio"><p>Hi! I'm a motion graphic designer, or, as I like to call it, an empathy designer! I love creating work that makes you feel something, and hopefully something positive.</p><p>I have 7 years of experience in this field and especially enjoy creating original illustrations, but I can handle almost anything you need (except complex 3D visuals).</p><p>I always encourage everyone to leave overthinking behind and stay open to unexpected design outcomes. I'm also a team player who always looks for a compromise.</p></div><a class="button cv-button" href="Artur-Mironiuk-CV-EN.pdf" target="_blank" rel="noopener noreferrer">View CV →</a></div></section>${footer()}`;
+function home(){main.innerHTML=`<section data-studio-key="hero" class="hero"><div class="hero-title-wrap"><h1>${homeText("title","Artur Mironiuk")}</h1></div><div class="hero-row"><p class="intro">${homeText("intro","Illustration, brand identity, social media and animation.")}</p><a class="button" href="#contact">Contact me →</a></div></section><section data-studio-key="work" class="work" id="work"><div class="filters" role="group" aria-label="Filter projects">${filters.map(f=>`<button class="filter" type="button" data-filter="${escapeHTML(f)}" aria-pressed="false">${escapeHTML(f)}</button>`).join('')}</div><div id="work-results" class="work-results" aria-live="polite"></div></section><section data-studio-key="about" class="about" id="about"><div class="portrait-wrap"><div class="portrait"><img draggable="false" src="assets/c744e.webp" alt="Artur Mironiuk outdoors" loading="lazy"></div></div><div class="about-content"><h2>${homeText("aboutTitle","Who am I?")}</h2><div class="tags"><span class="tag">Embracing averageness</span><span class="tag">Empath</span><span class="tag">Professional tone</span><span class="tag">Silly</span></div><div class="bio"><p>Hi! I'm a motion graphic designer, or, as I like to call it, an empathy designer! I love creating work that makes you feel something, and hopefully something positive.</p><p>I have 7 years of experience in this field and especially enjoy creating original illustrations, but I can handle almost anything you need (except complex 3D visuals).</p><p>I always encourage everyone to leave overthinking behind and stay open to unexpected design outcomes. I'm also a team player who always looks for a compromise.</p></div><a class="button cv-button" href="Artur-Mironiuk-CV-EN.pdf" target="_blank" rel="noopener noreferrer">View CV →</a></div></section>${footer()}`;
 const buttons=[...document.querySelectorAll('.filter')],results=document.querySelector('#work-results');
 let selectedFilter=null;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -55,6 +62,7 @@ function update(filter){
  selectedFilter=filter;
  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));
  results.innerHTML=filterMarkup(filter);
+ applyDesign();
 }
 function changeFilter(filter){
  if(!filters.includes(filter))filter='All';
@@ -74,6 +82,7 @@ function changeFilter(filter){
  selectedFilter=filter;
  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));
  results.replaceChildren(template.content);
+ applyDesign();
  for(const card of results.querySelectorAll('.card')){
   const old=previous.get(card.getAttribute('href'));
   const r=card.getBoundingClientRect();
@@ -188,18 +197,47 @@ function initImageLightbox(root){
 function project(p){
  document.documentElement.classList.remove('lightbox-open');
  document.title=p.title+' — Artur Mironiuk';
- const d=caseStudies[p.id][mobileLayout.matches?'mobile':'desktop'];
+ const layout=mobileLayout.matches?'mobile':'desktop';
+ const study=Object.hasOwn(caseStudies,p.id)?caseStudies[p.id]:null;
+ const d=study?.[layout]||{titleSize:72,paras:[],blocks:[],width:1280,bottom:0,related:projects.filter(q=>q.id!==p.id).slice(0,3).map(q=>q.id)};
  const related=d.related.map(id=>byId[id]).filter(Boolean);
  const description=(typeof p.description==='string' && p.description!==p.originalDescription)?[p.description]:d.paras;
  const paragraphs=description.flatMap(t=>t.split(/\n\s*\n/)).filter(Boolean);
- main.innerHTML=`<article><header class="project-hero"><a class="back" href="index.html#work" aria-label="Back to work">←</a><h1 style="--project-size:${d.titleSize}px">${escapeHTML(p.title)}</h1>${paragraphs.length?`<div class="project-info">${paragraphs.map(t=>`<p>${p.id==='walk15'?escapeHTML(t).replace('Download it here!','<a href="http://onelink.to/walk15app" target="_blank" rel="noopener noreferrer" class="project-download-link">Download it here!</a>'):escapeHTML(t)}</p>`).join('')}</div>`:''}</header><div class="gallery"><div class="fig-gallery">${gallery(p,d)}</div></div></article><section class="related"><h2>More projects</h2><div class="grid">${related.map(q=>card(q)).join('')}</div><a class="button" href="index.html#work">← Back to main page</a></section>${footer(true)}<dialog class="image-lightbox" aria-label="Full-screen artwork"><button type="button" class="lightbox-control lightbox-close" aria-label="Close full-screen image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button type="button" class="lightbox-control lightbox-prev" aria-label="Previous image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button><div class="lightbox-stage"><img draggable="false" alt=""></div><button type="button" class="lightbox-control lightbox-next" aria-label="Next image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button><span class="lightbox-status" aria-live="polite"></span></dialog>`;
+ main.innerHTML=`<article><header class="project-hero"><a class="back" href="index.html#work" aria-label="Back to work">←</a><h1 style="--project-size:${d.titleSize}px">${escapeHTML(p.title)}</h1>${paragraphs.length?`<div class="project-info">${paragraphs.map(t=>`<p>${p.id==='walk15'?escapeHTML(t).replace('Download it here!','<a href="http://onelink.to/walk15app" target="_blank" rel="noopener noreferrer" class="project-download-link">Download it here!</a>'):escapeHTML(t)}</p>`).join('')}</div>`:''}</header><div class="gallery" data-studio-key="gallery"><div class="fig-gallery" data-studio-key="artwork-${layout}">${study?gallery(p,d):''}</div></div></article><section data-studio-key="related" class="related"><h2>More projects</h2><div class="grid">${related.map(q=>card(q)).join('')}</div><a class="button" href="index.html#work">← Back to main page</a></section>${footer(true)}<dialog class="image-lightbox" aria-label="Full-screen artwork"><button type="button" class="lightbox-control lightbox-close" aria-label="Close full-screen image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button type="button" class="lightbox-control lightbox-prev" aria-label="Previous image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button><div class="lightbox-stage"><img draggable="false" alt=""></div><button type="button" class="lightbox-control lightbox-next" aria-label="Next image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button><span class="lightbox-status" aria-live="polite"></span></dialog>`;
+ applyDesign(p.id);
  initVideoPlayers(main);
  initImageLightbox(main);
 }
-const active=byId[new URLSearchParams(location.search).get('project')];if(active){project(active);mobileLayout.addEventListener('change',()=>project(active));}else home();
+const requested=new URLSearchParams(location.search).get('project');
+const active=(canvas?content.projects:projects).find(p=>p.id===requested);
+if(active){project(active);mobileLayout.addEventListener('change',()=>project(active));}else home();
 const menu=document.querySelector('.menu-toggle'), nav=document.querySelector('#navigation');
 function closeMenu(){menu.setAttribute('aria-expanded','false');nav.classList.remove('open')}
 menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',String(open));nav.classList.toggle('open',open)});
 nav.addEventListener('click',e=>{if(e.target.closest('a'))closeMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 if(location.hash){requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());}
+
+// A live-site visit launched by an administrator can jump directly to the
+// current page in Studio. Ordinary visitors make no CMS requests.
+async function enableEditShortcut(){
+ const flag='portfolio-studio-visit';
+ if(!new URLSearchParams(location.search).has('studio')&&!sessionStorage.getItem(flag))return;
+ const check=await fetch('/admin/design/access.php',{cache:'no-store'});
+ if(check.status!==204){sessionStorage.removeItem(flag);return}
+ sessionStorage.setItem(flag,'1');
+ const bar=document.createElement('div'),edit=document.createElement('a'),close=document.createElement('button');
+ bar.className='edit-shortcut';
+ edit.href='/admin/design/'+(active?'?project='+encodeURIComponent(active.id):'');
+ edit.textContent='Edit this page';
+ close.type='button';close.setAttribute('aria-label','Hide editing shortcut');close.textContent='×';
+ close.onclick=()=>{sessionStorage.removeItem(flag);bar.remove();const url=new URL(location.href);url.searchParams.delete('studio');history.replaceState(null,'',url)};
+ bar.append(edit,close);document.body.append(bar);
+}
+if(!privateView)enableEditShortcut().catch(()=>{});
+if(privateView&&!canvas)document.addEventListener('click',event=>{
+ const link=event.target.closest('a[href^="#"]');
+ if(!link)return;
+ event.preventDefault();
+ document.getElementById(link.getAttribute('href').slice(1))?.scrollIntoView();
+});

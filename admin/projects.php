@@ -2,6 +2,10 @@
 require __DIR__ . '/content.php';
 
 $admin = requireAdmin();
+require_once __DIR__ . '/media-core.php';
+require_once __DIR__ . '/design/model.php';
+require_once __DIR__ . '/design/publish.php';
+$review = null;
 $error = '';
 $success = '';
 
@@ -100,21 +104,7 @@ try {
                         throw new RuntimeException('Invalid project details.');
                     }
 
-                    $assetRoot = realpath(dirname(__DIR__) . '/assets');
-                    $assetPath = realpath(
-                        dirname(__DIR__) . '/assets/' . $cover
-                    );
-
-                    if (
-                        !preg_match(
-                            '~^[a-zA-Z0-9_./-]+\.(webp|png|jpe?g|gif|avif)$~iD',
-                            $cover
-                        ) ||
-                        !$assetRoot ||
-                        !$assetPath ||
-                        !str_starts_with($assetPath, $assetRoot . '/') ||
-                        !is_file($assetPath)
-                    ) {
+                    if (!validAsset(coverUrl($cover), true)) {
                         throw new RuntimeException('Invalid cover image.');
                     }
 
@@ -188,24 +178,8 @@ try {
                 $success = 'Project order updated in draft.';
 
             } elseif ($action === 'publish') {
-                $published = publishedContent();
-
-                if ($published['sha'] !== $draft['sha']) {
-                    throw new RuntimeException(
-                        'GitHub content changed externally. Reload published content first.'
-                    );
-                }
-
-                $result = githubRequest(
-                    'PUT',
-                    'contents/portfolio-content.json',
-                    [
-                        'message' => 'Publish portfolio content via CMS',
-                        'content' => base64_encode(encodeContent($content)),
-                        'sha' => $draft['sha'],
-                        'branch' => $config['github']['branch'] ?? 'main',
-                    ]
-                );
+                $plan = publicationPlan($content);
+                $result = publishPortfolio($draft, $plan, $config['github']['branch'] ?? 'main');
 
                 $pdo->beginTransaction();
 
@@ -279,6 +253,9 @@ try {
         }
 
         $draft = getDraft();
+    }
+    if (isset($_GET['review']) && $_SERVER['REQUEST_METHOD'] === 'GET') {
+        $review = publicationPlan($draft['content']);
     }
 
 } catch (Throwable $exception) {
@@ -354,7 +331,7 @@ function formFields(string $action, string $version): void {
             </div>
         </div>
 
-        <nav><span class="nav-label">WORKSPACE</span><a class="nav-item" href="/admin/">Overview</a><a class="nav-item active" href="/admin/projects.php">Projects</a><a class="nav-item" href="/admin/media.php">Media library</a><span class="nav-label">SETTINGS</span><a class="nav-item" href="/admin/integrations.php">Integrations</a><a class="nav-item" href="/admin/accounts.php">Administrators</a><a class="nav-item" href="/" target="_blank" rel="noopener">Live website ↗</a></nav>
+        <nav><span class="nav-label">WORKSPACE</span><a class="nav-item" href="/admin/">Overview</a><a class="nav-item active" href="/admin/projects.php">Projects</a><a class="nav-item" href="/admin/design/">Edit site</a><a class="nav-item" href="/admin/media.php">Media library</a><span class="nav-label">SETTINGS</span><a class="nav-item" href="/admin/integrations.php">Integrations</a><a class="nav-item" href="/admin/accounts.php">Administrators</a><a class="nav-item" href="/?studio=1" target="_blank" rel="noopener">Live website ↗</a></nav>
 
         <div class="sidebar-bottom">
             <strong><?= e($admin['name']) ?></strong>
@@ -377,13 +354,7 @@ function formFields(string $action, string $version): void {
                 Preview draft ↗
             </a>
 
-            <form method="post" class="inline-form">
-                <?php formFields('publish', $draft['version']); ?>
-                <button class="primary" type="submit"
-                    onclick="return confirm('Publish changes to existing published projects? New visual drafts will remain private.')">
-                    Publish changes ↗
-                </button>
-            </form>
+            <a class="primary" href="/admin/projects.php?review=1">Review &amp; publish ↗</a>
         </header>
 
         <section class="page-heading">
@@ -403,12 +374,35 @@ function formFields(string $action, string $version): void {
             <div class="success"><?= e($success) ?></div>
         <?php endif; ?>
 
+        <?php if ($review): ?>
+            <section class="panel">
+                <h2>Review publication</h2>
+                <p>The homepage, shared elements and <?= count($review['content']['projects']) ?> visible projects will go live together.
+                    Hidden projects and separate block editor drafts remain private.</p>
+                <p><a class="secondary" href="/admin/preview/" target="_blank" rel="noopener">Check the saved site ↗</a></p>
+                <?php if ($review['files']): ?>
+                    <p>These files will become public in GitHub history. Check each one before publishing.</p>
+                    <ul>
+                    <?php foreach ($review['files'] as $id=>$file): ?>
+                        <li><a href="/admin/media-file.php?id=<?= e($id) ?>" target="_blank" rel="noopener"><?= e($file['name']) ?></a>
+                            · <?= e(formatBytes($file['size'])) ?> <?= $file['size']>20*1024*1024 ? '· Compress to 20 MiB first' : '' ?></li>
+                    <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+                <form method="post" action="/admin/projects.php">
+                    <?php formFields('publish', $draft['version']); ?>
+                    <button class="primary" onclick="return confirm('Publish this site and the listed media to GitHub?')">Publish website ↗</button>
+                    <a class="secondary" href="/admin/design/">Continue editing</a>
+                </form>
+            </section>
+        <?php endif; ?>
+
         <?php if ($selected): ?>
             <section class="panel">
                 <a class="muted" href="projects.php">← All projects</a>
 
                 <div class="editor-heading">
-                    <img id="selected-cover-preview" src="../assets/<?= e($selected['cover']) ?>" alt="">
+                    <img id="selected-cover-preview" src="<?= e(coverUrl($selected['cover'])) ?>" alt="">
                     <div>
                         <span class="eyebrow">EDIT PROJECT</span>
                         <h2><?= e($selected['title']) ?></h2>
@@ -483,9 +477,10 @@ function formFields(string $action, string $version): void {
             </section>
         <?php endif; ?>
 
-        <div class="topbar" style="margin:24px 0">
-            <h2>All projects</h2><a class="secondary" href="/admin/homepage.php">Edit homepage layout</a> <a class="secondary" href="/admin/design/">Design Studio</a>
-            <a class="primary" href="/admin/studio/?new=1">+ New project</a>
+        <div class="topbar" style="margin:24px 0;flex-wrap:wrap;gap:10px">
+            <h2>All projects</h2><a class="secondary" href="/admin/design/">Edit homepage</a> <a class="secondary" href="/admin/design/?import=1">Import Figma</a>
+            <a class="secondary" href="/admin/homepage.php">Private homepage blocks</a>
+            <a class="secondary" href="/admin/studio/?new=1">Private block draft</a> <a class="primary" href="/admin/design/?new=1">+ New project</a>
         </div>
         <?php
         $visualDrafts = [];
@@ -525,7 +520,7 @@ function formFields(string $action, string $version): void {
                 <article class="panel project-card">
                     <a href="/admin/design/?project=<?= rawurlencode($project['id']) ?>">
                         <img class="project-cover"
-                            src="../assets/<?= e($project['cover']) ?>"
+                            src="<?= e(coverUrl($project['cover'])) ?>"
                             alt="<?= e($project['title']) ?>"
                             loading="lazy">
                     </a>
@@ -551,6 +546,7 @@ function formFields(string $action, string $version): void {
                                 href="/admin/design/?project=<?= rawurlencode($project['id']) ?>">
                                 Edit design
                             </a>
+                            <a class="secondary" href="?project=<?= rawurlencode($project['id']) ?>">Details</a>
 
                             <?php foreach (['up' => '↑', 'down' => '↓'] as $direction => $arrow): ?>
                                 <form method="post" class="inline-form">

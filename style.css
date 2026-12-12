@@ -163,3 +163,8 @@ img::selection{background:transparent}
 .project-info .project-download-link{color:inherit;text-decoration:underline;text-underline-offset:3px}
 
 .about-content .cv-button{justify-self:start;align-self:start;width:max-content}
+
+[data-design-link]{cursor:pointer}
+[data-design-link]:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.edit-shortcut{position:fixed;bottom:18px;right:18px;z-index:10000;display:flex;align-items:center;gap:12px;background:#25272b;color:#fff;padding:10px 12px 10px 18px;font:600 14px/1.4 Inter,sans-serif;border-radius:12px;box-shadow:0 4px 20px #0002}
+.edit-shortcut button{border:0;background:transparent;color:inherit;font-size:18px}

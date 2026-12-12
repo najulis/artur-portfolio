@@ -25,3 +25,9 @@ In Settings → Pages → Build and deployment, choose Deploy from a branch, sel
 - `video-sources.js`: mapping from Figma video names to MP4 URLs
 
 See VIDEO-SOURCES.md for the source video filenames. The original Figma project archive itself is not included.
+
+## Editing the site
+
+The static server above runs the published portfolio. Administration uses PHP and MySQL on the existing host. See [Design Studio setup and audit](DESIGN-STUDIO.md) for deployment requirements, Figma import, privacy boundaries and regression checks.
+
+Open **Admin → Edit site**, or follow **Live website** from the admin panel and choose **Edit this page**. Changes are saved privately. **Review & publish** shows the site and any new files before a separate confirmation publishes to GitHub.
